@@ -464,12 +464,13 @@
   R.label = function (key, text, sub) {
     var t = this.tex[key]; if (t) return t;
     var gl = this.gl, c = document.createElement('canvas'), x; c.width = 1024; c.height = 256; x = c.getContext('2d');
-    x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '800 150px "Barlow Semi Condensed", "Arial Black", Arial, sans-serif'; x.fillText(text, 512, sub ? 96 : 128);
-    if (sub) { x.font = '600 54px "Barlow Semi Condensed", Arial, sans-serif'; x.fillText(sub, 512, 212); }
+    x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '400 150px "Lilita One", "Archivo Black", "Arial Black", sans-serif'; x.fillText(text, 512, sub ? 96 : 128);
+    if (sub) { x.font = '600 54px "Fredoka", "Montserrat", Arial, sans-serif'; x.fillText(sub, 512, 212); }
     t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    return (this.tex[key] = t);
+    (this._lk = this._lk || []).push(key); return (this.tex[key] = t);
   };
+  R.relabel = function () { var gl = this.gl, k = this._lk || [], i; for (i = 0; i < k.length; i++) if (this.tex[k[i]]) { gl.deleteTexture(this.tex[k[i]]); delete this.tex[k[i]]; } this._lk = []; };   // web fonts arrived: redraw the painted labels
   R.texQuad = function (t, x0, z0, x1, z1, alpha) {     // text reads west to east, its top toward the north
     var gl = this.gl, y = 0.6; gl.useProgram(this.pT.p); gl.uniformMatrix4fv(this.pT.u.uVP, false, this.VP); gl.uniform1f(this.pT.u.uAlpha, alpha); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(this.pT.u.uTex, 0);
     gl.bindVertexArray(this.texVao); gl.bindBuffer(gl.ARRAY_BUFFER, this.texBuf);
@@ -545,10 +546,10 @@
     for (i = 0; i < ships.length; i++) {
       it = ships[i]; u = it.u; d = it.d; var rad2 = d.L * it.s * 0.62 + wpp * 4, tcc = u.state === 1 ? WHITE : TEAMF[u.team];
       if (it.len < 46 && u.state < 2 && u.dep === 0) { bG.ry = 0.55; this.gdisc(bG, it.x, it.y, d.L * it.s * 0.75, tcc, 0.3, 0.22, 12); bG.ry = 1; }
-      if (u.id === this.sel || (o.selSet && o.selSet[u.id])) this.gring(bG, it.x, it.y, rad2 - lw * 1.5, rad2, [0.95, 0.25, 0.6], 0.95, 24);
+      if (u.id === this.sel || (o.selSet && o.selSet[u.id])) this.gring(bG, it.x, it.y, rad2 - lw * 1.8, rad2, [1, 0.85, 0.3], 1, 24);
       else if (u.id === this.hover) this.gring(bG, it.x, it.y, rad2 - lw, rad2, [1, 1, 1], 0.6, 24);
     }
-    if (o.links && o.links.length > 1) for (i = 1; i < o.links.length; i++) this.gline(bG, o.links[i - 1][0], o.links[i - 1][1], o.links[i][0], o.links[i][1], lw, [0.95, 0.25, 0.6], 0.6);
+    if (o.links && o.links.length > 1) for (i = 1; i < o.links.length; i++) this.gline(bG, o.links[i - 1][0], o.links[i - 1][1], o.links[i][0], o.links[i][1], lw, [1, 0.85, 0.3], 0.6);
     if (o.rings) o.rings.forEach(function (r) { self.gring(bG, r.x, r.y, r.r - lw * 0.7, r.r + lw * 0.7, r.c, r.a, 64); });
     if (o.arrow) { var ax = o.arrow.x, az = o.arrow.y, al2 = wpp * 60, c2 = Math.cos(o.arrow.h), s2 = Math.sin(o.arrow.h); this.gline(bG, ax, az, ax + c2 * al2, az + s2 * al2, lw * 1.5, [1, 1, 1], 0.9); tri(bG, ax + c2 * al2 * 1.25, 0.4, az + s2 * al2 * 1.25, ax + c2 * al2 - s2 * lw * 4, 0.4, az + s2 * al2 + c2 * lw * 4, ax + c2 * al2 + s2 * lw * 4, 0.4, az + s2 * al2 - c2 * lw * 4, 1, 1, 1, 0.9); }
     gl.enable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.depthMask(false);
@@ -642,15 +643,15 @@
       if (u.flood > 0.02) { c.fillStyle = '#7fd0ff'; c.fillRect(x, y + bh + 1, bw * Math.min(1, u.flood), 2); }
     }
     if (this._q && this._q.length) {
-      c.font = '800 22px "Barlow Semi Condensed", "Arial Black", Arial, sans-serif'; c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = '#3a2a08'; c.fillStyle = '#f4b62b';
+      c.font = '400 24px "Lilita One", "Archivo Black", "Arial Black", sans-serif'; c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = '#3a2a08'; c.fillStyle = '#f4b62b';
       for (i = 0; i < this._q.length; i++) { var qp = this.project(this._q[i][0], this._q[i][1], this._q[i][2]); if (qp) { c.strokeText('?', qp.x, qp.y); c.fillText('?', qp.x, qp.y); } }
       c.textAlign = 'left';
     }
     if (this.pops && this.pops.length) {
       var now = performance.now(), keep = [];
-      c.textAlign = 'center'; c.font = 'italic 400 21px "IM Fell DW Pica", Georgia, serif'; c.lineWidth = 4; c.lineJoin = 'round';
+      c.textAlign = 'center'; c.font = '400 21px "Lilita One", "Archivo Black", "Arial Black", sans-serif'; c.lineWidth = 6; c.lineJoin = 'round';
       for (i = 0; i < this.pops.length; i++) { var pp = this.pops[i], age = (now - pp.t0) / 2600; if (age >= 1) continue; keep.push(pp); var pq = this.project(pp.x, pp.y, 30); if (!pq) continue;
-        c.globalAlpha = age < 0.7 ? 1 : (1 - age) / 0.3; c.strokeStyle = 'rgba(10,22,30,0.85)'; c.fillStyle = pp.c; c.strokeText(pp.s, pq.x, pq.y - 30 - age * 46); c.fillText(pp.s, pq.x, pq.y - 30 - age * 46); }
+        c.globalAlpha = age < 0.7 ? 1 : (1 - age) / 0.3; c.strokeStyle = '#14324d'; c.fillStyle = pp.c; c.strokeText(pp.s, pq.x, pq.y - 30 - (pp.dy || 0) - age * 46); c.fillText(pp.s, pq.x, pq.y - 30 - (pp.dy || 0) - age * 46); }
       c.globalAlpha = 1; c.textAlign = 'left'; this.pops = keep;
     }
     // wind rose: turns with the camera so N always points north on screen
@@ -659,10 +660,10 @@
     c.fillStyle = 'rgba(20,40,54,0.55)'; c.beginPath(); c.arc(0, 0, r + 6, 0, TAU); c.fill();
     c.strokeStyle = 'rgba(255,255,255,0.85)'; c.lineWidth = 1; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.stroke();
     for (i = 0; i < 8; i++) { a = i * TAU / 8; c.beginPath(); c.moveTo(Math.sin(a) * (r - (i % 2 ? 4 : 9)), -Math.cos(a) * (r - (i % 2 ? 4 : 9))); c.lineTo(Math.sin(a) * r, -Math.cos(a) * r); c.stroke(); }
-    c.fillStyle = '#fff'; c.font = '600 12px "Barlow Semi Condensed", Arial, sans-serif'; c.textAlign = 'center'; c.fillText('N', 0, -r - 9);
+    c.fillStyle = '#fff'; c.font = '600 12px "Fredoka", "Montserrat", Arial, sans-serif'; c.textAlign = 'center'; c.fillText('N', 0, -r - 9);
     c.rotate(Math.atan2(S.wind.y, S.wind.x)); c.strokeStyle = '#ffd23f'; c.fillStyle = '#ffd23f'; c.lineWidth = 3; c.beginPath(); c.moveTo(-r + 9, 0); c.lineTo(r - 15, 0); c.stroke();
     c.beginPath(); c.moveTo(r - 6, 0); c.lineTo(r - 18, -6); c.lineTo(r - 18, 6); c.closePath(); c.fill(); c.restore();
-    c.fillStyle = '#fff'; c.font = '500 14px "Barlow Semi Condensed", Arial, sans-serif'; c.textAlign = 'left'; c.shadowColor = 'rgba(0,0,0,0.6)'; c.shadowBlur = 4;
+    c.fillStyle = '#fff'; c.font = '600 14px "Fredoka", "Montserrat", Arial, sans-serif'; c.textAlign = 'left'; c.shadowColor = 'rgba(0,0,0,0.6)'; c.shadowBlur = 4;
     c.fillText('Wind ' + Math.round(S.wind.kn) + ' kn from ' + T.compassName(S.wind.from), cx + r + 14, cy + 5); c.shadowBlur = 0;
   };
 

@@ -62,6 +62,7 @@
     if (!A.ready || !A.sound) return; var t = ctx.currentTime;
     if (kind === 'place') { tone(t, 220, 140, 0.25, 0.005, 0.12, 0, 'triangle'); burst(t + 0.02, 1400, 0.8, 0.12, 0.02, 0.25, 0, 'bandpass'); }
     else if (kind === 'remove') tone(t, 300, 520, 0.12, 0.005, 0.1, 0, 'sine');
+    else if (kind === 'pick') tone(t, 520, 780, 0.1, 0.004, 0.07, 0, 'triangle');
     else if (kind === 'start') { [0, 0.42].forEach(function (d) { tone(t + d, 880, 870, 0.3, 0.004, 1.3, 0, 'sine'); tone(t + d, 2210, 2190, 0.1, 0.004, 0.7, 0, 'sine'); }); }   // two strokes of the ship's bell
     else if (kind === 'win') [392, 494, 587, 784].forEach(function (f, i) { tone(t + i * 0.16, f, f, 0.22, 0.01, 0.5, 0, 'triangle'); });
     else if (kind === 'lose') [392, 349, 294, 220].forEach(function (f, i) { tone(t + i * 0.22, f, f, 0.2, 0.01, 0.6, 0, 'triangle'); });

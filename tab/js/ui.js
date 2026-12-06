@@ -23,9 +23,21 @@
   var sp0 = store('ctt-speed2'); if (sp0 === 1 || sp0 === 8 || sp0 === 32 || sp0 === 128) App.speed = sp0;
 
   /* ---------------- small UI helpers ---------------- */
+  function bump(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+  function fly(wx, wy, text) {               // a number that pops out of the water where something was bought or sold
+    var p = R.project(wx, wy, 0), layer = document.body, el; if (!p || document.querySelectorAll('.fly').length > 24) return;
+    el = document.createElement('span'); el.className = 'fly'; el.textContent = text; el.style.left = p.x + 'px'; el.style.top = (p.y - 26) + 'px';
+    layer.appendChild(el); setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 900);
+  }
+  var CONF = ['#ffd84d', '#2f7de1', '#e2452f', '#ffffff', '#2fa866', '#ff9ecb'];
+  function confetti(n) {
+    var c = $('confetti'), h = '', i; if (!c) return;
+    for (i = 0; i < n; i++) h += '<i style="left:' + (Math.random() * 100).toFixed(1) + '%;background:' + CONF[i % CONF.length] + ';animation-duration:' + (1.6 + Math.random() * 1.8).toFixed(2) + 's;animation-delay:' + (Math.random() * 0.7).toFixed(2) + 's;--dx:' + Math.round(Math.random() * 240 - 120) + 'px;--rot:' + Math.round(Math.random() * 1400 - 700) + 'deg"></i>';
+    c.innerHTML = h;
+  }
   var toastT = 0;
   function toast(msg, ms) { var t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove('on'); }, ms || 2600); }
-  function screen(id) { ['menu', 'challenges', 'mp', 'help', 'result'].forEach(function (s) { $(s).hidden = s !== id; }); }
+  function screen(id) { ['menu', 'challenges', 'mp', 'help', 'result'].forEach(function (s) { $(s).hidden = s !== id; }); if (id && id !== 'result') $('toast').classList.remove('on'); }
   function chrome() {
     var place = App.mode === 'place', battle = App.mode === 'battle';
     $('topbar').hidden = !place; $('yard').hidden = !place; $('orders').hidden = !(place && App.sel.length); $('hud').hidden = !battle;
@@ -102,7 +114,7 @@
     R.reset(); R.labels = true; R.cam.yaw = 0; R.cam.pitch = 0.74; rebuild(); screen(null);
     if (!App.fleets[App.edit].length && canEdit()) {            // hand the player a ship straight away: the first click on the water places it
       var er0 = erasFor(App.edit), first = kind === 'sandbox' ? 'sol74' : T.ROSTER.filter(function (k) { return !er0 || er0.indexOf(SH[k].era) >= 0; })[0];
-      if (first) { App.tool = first; App.tab = SH[first].era; toast('You are Blue. Click the water in the blue box to place a ' + SH[first].n.toLowerCase() + ', or drag to lay down a line. Then press Start battle.', 8000); }
+      if (first) { App.tool = first; App.tab = SH[first].era; toast('You are Blue. Click the water in the blue box to place a ' + SH[first].n.toLowerCase() + ', or drag to lay down a line. Then hit Fight!', 8000); }
     }
     chrome(); buildRoster(); refreshTop(); refreshOrders(); blurb(null); fitAll(true);
     opts($('doctrine'), [['', 'Load a doctrine…']].concat(Object.keys(T.DOCTRINES).filter(function (k) { var er = erasFor(App.edit); return !er || er.indexOf(T.DOCTRINES[k].era) >= 0; }).map(function (k) { return [k, T.DOCTRINES[k].n]; })), '');
@@ -116,8 +128,8 @@
     var er = erasFor(App.edit);
     if (App.tab == null || (er && er.indexOf(App.tab) < 0)) App.tab = er ? er[0] : 0;
     $('tabs').innerHTML = T.ERAS.map(function (e, i) { return '<button role="tab" data-era="' + i + '"' + (er && er.indexOf(i) < 0 ? ' disabled' : '') + (i === App.tab ? ' class="on" aria-selected="true"' : '') + ' title="' + e.y + '">' + esc(e.n) + '</button>'; }).join('');
-    $('roster').innerHTML = T.ROSTER.filter(function (k) { return SH[k].era === App.tab; }).map(function (k) {
-      var d = SH[k]; return '<button class="unit" data-k="' + k + '" title="' + esc(d.sub1) + '"><canvas width="208" height="116"></canvas><span class="nm">' + esc(d.n) + '</span><span class="cost">' + d.cost + '</span></button>';
+    $('roster').innerHTML = T.ROSTER.filter(function (k) { return SH[k].era === App.tab; }).map(function (k, i) {
+      var d = SH[k]; return '<button class="unit" style="--i:' + i + '" data-k="' + k + '" title="' + esc(d.sub1) + '"><canvas width="208" height="116"></canvas><span class="nm">' + esc(d.n) + '</span><span class="cost">' + d.cost + '</span></button>';
     }).join('');
     Array.prototype.forEach.call($('roster').querySelectorAll('.unit'), function (b) { R.thumb(b.querySelector('canvas'), b.dataset.k); });
     blurb(null);
@@ -150,6 +162,7 @@
     var t = App.edit, cost = T.fleetCost(App.fleets[t]), bud = budgetFor(t), left = bud - cost, sandbox = App.kind === 'sandbox';
     var room = App.kind === 'mp';
     $('tbsettings').hidden = !(sandbox || room); $('tbsides').hidden = !sandbox; $('seral').hidden = !room;
+    $('tbtitle').parentNode.hidden = sandbox;
     $('tbtitle').textContent = App.kind === 'challenge' ? App.sc.n : App.kind === 'mp' ? 'You are ' + TEAM[App.me] : 'Sandbox';
     $('tbsub').textContent = App.kind === 'challenge' ? App.sc.hint : App.kind === 'mp' ? T.MAPS[App.cfg.map].n + ', ' + T.VIS[App.cfg.vis].n.toLowerCase() + (App.cfg.eras ? ', ' + T.ERAS[App.cfg.eras[0]].n.toLowerCase() + ' only' : '') : App.fleets[0].length + ' Blue, ' + App.fleets[1].length + ' Red';
     $('tbsub').title = $('tbsub').textContent;
@@ -161,7 +174,9 @@
     if (App.kind === 'mp') {
       st.textContent = App.mp.my ? 'Change fleet' : 'Ready'; st.disabled = !App.mp.my && (App.fleets[App.me].length === 0 || left < 0);
       foe.hidden = false; foe.textContent = !Net.connected() ? 'Link lost, reconnecting…' : App.mp.their ? 'Opponent is ready' : 'Opponent is placing ships'; foe.classList.toggle('ready', !!App.mp.their && Net.connected());
-    } else { st.textContent = 'Start battle'; st.disabled = App.fleets[0].length === 0 || T.fleetCost(App.fleets[0]) > budgetFor(0); foe.hidden = true; }
+    } else { st.textContent = 'Fight!'; st.disabled = App.fleets[0].length === 0 || T.fleetCost(App.fleets[0]) > budgetFor(0); foe.hidden = true; }
+    st.classList.toggle('ready', !st.disabled && !(App.kind === 'mp' && App.mp.my));
+    var bk = t + ':' + cost; if (App.budK !== bk) { if (App.budK != null) bump($('tbbudget'), 'bump'); App.budK = bk; }
     if (sandbox || room) { $('smap').value = App.cfg.map; $('sbudget').value = App.cfg.budget; $('svis').value = App.cfg.vis; $('swind').value = App.cfg.wind; $('sera').value = App.cfg.eras ? App.cfg.eras[0] : ''; }
   }
   function refreshOrders() {
@@ -178,7 +193,7 @@
     h += '<h5>Station</h5><div class="rowbtn"><button data-form="col"' + (lock || sel.length < 2 ? ' disabled' : '') + '>Column</button><button data-form="abr"' + (lock || sel.length < 2 ? ' disabled' : '') + '>Line abreast</button><button data-rot="-1"' + (lock ? ' disabled' : '') + ' aria-label="Turn to port">Turn ↺</button><button data-rot="1"' + (lock ? ' disabled' : '') + ' aria-label="Turn to starboard">Turn ↻</button></div>';
     h += '<div class="rowbtn" style="margin-top:12px"><button data-del="1"' + (lock ? ' disabled' : '') + '>Remove</button></div>';
     if (same) h += '<dl class="spec">' + specRows(d).map(function (r) { return '<dt>' + r[0] + '</dt><dd>' + esc(r[1]) + '</dd>'; }).join('') + '</dl>';
-    o.innerHTML = h;
+    var sc = o.firstChild && o.firstChild.scrollTop || 0; o.innerHTML = '<div class="scroll">' + h + '</div>'; o.firstChild.scrollTop = sc;
   }
   var posT = 0;
   function sendPos() { if (App.kind !== 'mp') return; clearTimeout(posT); posT = setTimeout(function () { if (App.kind === 'mp' && App.mode === 'place') Net.send({ t: 'pos', p: App.fleets[App.me].map(function (e) { return [e.x, e.y]; }) }); }, 150); }
@@ -192,7 +207,7 @@
     if (T.fleetCost(fl) + d.cost > budgetFor(t)) { if (!quiet) toast('Not enough budget for a ' + d.n.toLowerCase() + ' (' + d.cost + ').'); return false; }
     for (i = 0; i < fl.length; i++) { e = fl[i]; dx = e.x - wx; dy = e.y - wy; r = (SH[e.k].L + d.L) * 0.32 + 10; if (dx * dx + dy * dy < r * r) return false; }
     fl.push({ k: k, x: Math.round(wx), y: Math.round(wy), h: faceEnemy(t), st: d.dst, fl: 0, sq: sq });
-    changed(); T.Audio.ui('place'); return true;
+    changed(); T.Audio.ui('place'); fly(wx, wy, '−' + d.cost); return true;
   }
   function removeIdx(list) {
     if (!canEdit()) return;
@@ -236,6 +251,7 @@
     $('hquit').textContent = App.kind === 'mp' ? 'Leave match' : 'Back to fleets';
     setSpeed(App.speed, false, true); $('autocam').classList.remove('on'); fitAll(true); App.camT = null; hud(true); T.Audio.mood('war'); T.Audio.ui('start');
     $('linkstate').hidden = App.kind !== 'mp';
+    $('toast').classList.remove('on');
     var bn = $('banner'); bn.classList.remove('go'); void bn.offsetWidth; bn.classList.add('go');
   }
   function setSpeed(v, paused, silent) {
@@ -251,7 +267,8 @@
     var ev = S.ev, i, e, li, u, log = $('log');
     for (i = 0; i < ev.length; i++) {
       e = ev[i]; if (e[0] !== 'm' || App.mode !== 'battle') continue; u = S.units[e[1]];
-      if (R.pops && R.pops.length < 14) R.pops.push({ x: u.x, y: u.y, s: T.NAMES[u.nm] + ' ' + (POP[e[2]] || e[2]), c: e[2] === 'taken' || e[2] === 'grapple' || e[2] === 'lit' ? '#ffe9a8' : u.team ? '#ffb3a6' : '#b9dcff', t0: performance.now() });
+      var lp = R.pops && R.pops[R.pops.length - 1], pdy = lp && lp.u === u.id && performance.now() - lp.t0 < 1500 ? (lp.dy || 0) + 26 : 0;
+      if (R.pops && R.pops.length < 14) R.pops.push({ u: u.id, dy: pdy, x: u.x, y: u.y, s: T.NAMES[u.nm] + ' ' + (POP[e[2]] || e[2]), c: e[2] === 'taken' || e[2] === 'grapple' || e[2] === 'lit' ? '#ffe9a8' : u.team ? '#ffb3a6' : '#b9dcff', t0: performance.now() });
       li = document.createElement('li'); li.textContent = shipName(u) + ' ' + (WHY[e[2]] || e[2]);
       li.style.setProperty('--c', T.COL.team[e[2] === 'taken' ? 1 - u.team : u.team]);
       log.appendChild(li); while (log.children.length > 7) log.removeChild(log.firstChild);
@@ -260,7 +277,9 @@
   }
   function hud(force) {
     var S = App.S, now = performance.now(); if (!force && now - App.hudT < 200) return; App.hudT = now;
-    for (var t = 0; t < 2; t++) { $('hbar' + t).style.width = M.clamp(T.fleetLeft(S, t) / (S.total[t] || 1) * 100, 0, 100) + '%'; $('hcount' + t).textContent = Math.max(0, S.alive[t]) + (S.alive[t] === 1 ? ' ship' : ' ships'); }
+    var left = [T.fleetLeft(S, 0), T.fleetLeft(S, 1)], el, n;
+    $('hbar0').style.width = (left[0] + left[1] > 0 ? M.clamp(left[0] / (left[0] + left[1]) * 100, 3, 97) : 50) + '%';            // tug of war: whoever has more fleet left pushes the line across
+    for (var t = 0; t < 2; t++) { el = $('hcount' + t); n = Math.max(0, S.alive[t]); if (el.textContent !== String(n)) { if (+el.textContent > n && !force) bump(el.parentNode, 'hit'); el.textContent = n; } }
     var sec = Math.floor(S.tick / 10); $('hclock').textContent = Math.floor(sec / 60) + ':' + ('0' + sec % 60).slice(-2);
     if (App.picked >= 0) card();
   }
@@ -274,16 +293,19 @@
     if (u.air) { var up = 0, on = 0, P = S.planes; u.air.planes.forEach(function (i) { var p = P[i]; if (p.s === 8) return; if (T.airborne(p)) up++; else on++; }); tags.push([up + ' aloft, ' + on + ' aboard', 0]); if (S.tick < u.air.deckOut) tags.push(['Flight deck out', 1]); }
     var guns = 0, tot = 0; d.mounts.forEach(function (m, i) { tot += m.n; guns += Math.max(0, Math.min(m.n, u.m[i].a)); });
     c.hidden = false;
-    c.innerHTML = '<h3 style="color:' + (u.team ? 'var(--red)' : 'var(--blue)') + '">' + esc(T.NAMES[u.nm]) + '</h3><div class="sub">' + esc(d.n) + ', ' + esc(st.toLowerCase()) + ', ' + (u.v / M.KN).toFixed(0) + ' kn</div>' +
+    c.innerHTML = '<div class="scroll"><h3 style="color:' + (u.team ? 'var(--red)' : 'var(--blue)') + '">' + esc(T.NAMES[u.nm]) + '</h3><div class="sub">' + esc(d.n) + ', ' + esc(st.toLowerCase()) + ', ' + (u.v / M.KN).toFixed(0) + ' kn</div>' +
       'Hull' + gauge('hull', u.hp / d.hpMax) + 'Flooding' + gauge('flood', u.flood) + 'Fire' + gauge('fire', u.fire) + 'Crew' + gauge('', u.crew) + (tot ? 'Guns ' + guns + ' of ' + tot + gauge('', guns / tot) : '') +
-      '<div class="tags">' + tags.map(function (t) { return '<span' + (t[1] ? ' class="bad"' : '') + '>' + esc(t[0]) + '</span>'; }).join('') + '</div>';
+      '<div class="tags">' + tags.map(function (t) { return '<span' + (t[1] ? ' class="bad"' : '') + '>' + esc(t[0]) + '</span>'; }).join('') + '</div>' + '</div>';
   }
   function showResult() {
     var S = App.S, w = S.winner, mp = App.kind === 'mp', h = $('rhead');
     App.shown = true;
     h.className = w === 0 ? 'blue' : w === 1 ? 'red' : '';
     h.textContent = w < 0 ? 'A drawn battle' : mp ? (w === App.me ? 'You win' : 'You lose') : App.kind === 'challenge' ? (w === 0 ? 'Challenge won' : 'Defeat') : TEAM[w] + ' wins';
-    var min = Math.floor(S.tick / 600), sec = Math.floor(S.tick / 10) % 60;
+    var min = Math.floor(S.tick / 600), sec = Math.floor(S.tick / 10) % 60, won = w >= 0 && (mp ? w === App.me : App.kind === 'challenge' ? w === 0 : true);
+    var lostShare = w < 0 ? 0 : S.stats[w].lost / (S.total[w] || 1), TAGS = ['Rule the waves.', 'The sea has spoken.', 'Somebody call the Admiralty.', 'That went about as planned.', 'Splendid shooting.'];
+    $('rtag').textContent = w < 0 ? 'Nobody is happy about this.' : !won ? (lostShare > 0.6 ? 'So close. Go again.' : 'Back to the drawing board.') : lostShare === 0 ? 'Not a scratch on the paintwork.' : lostShare > 0.7 ? 'Technically a win.' : S.tick < 1800 ? 'Over before the tea went cold.' : TAGS[(App.seed >>> 0) % TAGS.length];
+    confetti(won ? 70 : 0);
     $('rwhy').textContent = (S.why === 'destroyed' ? 'The losing fleet was sunk, burnt or taken' : S.why === 'quiet' ? 'The fleets lost touch; decided on what was left afloat' : 'Night fell after ninety minutes; decided on what was left afloat') + ', ' + min + ' min ' + sec + ' s after first sighting.';
     var st = S.stats, n = [0, 0]; App.fleets.forEach(function (f, i) { n[i] = f.length; });
     function row(l, a, b) { return '<tr><th>' + l + '</th><td>' + a + '</td><td>' + b + '</td></tr>'; }
@@ -407,8 +429,8 @@
     }).join('');
   }
   $('chlist').addEventListener('click', function (e) { var b = e.target.closest('[data-ch]'); if (b) enterPlace('challenge', { sc: T.SCENARIOS[+b.dataset.ch] }); });
-  $('roster').addEventListener('click', function (e) { var b = e.target.closest('.unit'); if (!b || b.disabled) return; App.tool = App.tool === b.dataset.k ? null : b.dataset.k; App.sel = []; refreshOrders(); refreshTop(); chrome(); blurb(null); });
-  $('tabs').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b || b.disabled) return; App.tab = +b.dataset.era; buildRoster(); refreshTop(); });
+  $('roster').addEventListener('click', function (e) { var b = e.target.closest('.unit'); if (!b || b.disabled) return; App.tool = App.tool === b.dataset.k ? null : b.dataset.k; T.Audio.ui('pick'); App.sel = []; refreshOrders(); refreshTop(); chrome(); blurb(null); });
+  $('tabs').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b || b.disabled) return; App.tab = +b.dataset.era; buildRoster(); refreshTop(); T.Audio.ui('pick'); });
   $('roster').addEventListener('mouseover', function (e) { var b = e.target.closest('.unit'); if (b) blurb(b.dataset.k); });
   $('roster').addEventListener('mouseleave', function () { blurb(null); });
   $('doctrine').addEventListener('change', function () { loadDoctrine(this.value); this.value = ''; });
@@ -598,7 +620,7 @@
     if (App.sel.length) {
       o.links = App.sel.map(function (i) { return fl[i]; }).filter(Boolean).map(function (en) { return [en.x, en.y]; });
       e = fl[App.sel[0]];
-      if (e) { d = SH[e.k]; o.rings = []; if (d.reach) o.rings.push({ x: e.x, y: e.y, r: d.reach, c: [1, 1, 1], a: 0.4 }); if (d.eng) o.rings.push({ x: e.x, y: e.y, r: d.eng, c: [0.95, 0.25, 0.6], a: 0.7 }); if (d.tt) o.rings.push({ x: e.x, y: e.y, r: TP[d.tt.t].rng, c: [0.55, 0.9, 1], a: 0.6 }); o.arrow = { x: e.x, y: e.y, h: e.h }; }
+      if (e) { d = SH[e.k]; o.rings = []; if (d.reach) o.rings.push({ x: e.x, y: e.y, r: d.reach, c: [1, 1, 1], a: 0.4 }); if (d.eng) o.rings.push({ x: e.x, y: e.y, r: d.eng, c: [1, 0.85, 0.3], a: 0.7 }); if (d.tt) o.rings.push({ x: e.x, y: e.y, r: TP[d.tt.t].rng, c: [0.55, 0.9, 1], a: 0.6 }); o.arrow = { x: e.x, y: e.y, h: e.h }; }
     }
     if (App.tool && mouse.in && !drag && canEdit()) {
       var w = R.unproject(mouse.x, mouse.y);
@@ -651,7 +673,7 @@
       }
     }
     if (App.camT) { if (App.mode === 'place') { R.setView(App.camT); App.camT = null; } else R.lerpView(App.camT, 1 - Math.pow(0.03, dt)); }
-    var o = { leftInset: App.mode === 'menu' ? Math.max(0, R.W - 250) : 0, bottomInset: App.mode === 'place' ? 168 : App.mode === 'battle' ? 56 : 0 };
+    var o = { leftInset: App.mode === 'menu' ? Math.max(0, R.W - 250) : 0, bottomInset: App.mode === 'place' ? 186 : App.mode === 'battle' ? 56 : 0 };
     if (App.mode === 'place') { o.placing = true; o.zones = [App.edit === 0 ? 2 : 1, App.edit === 1 ? 2 : 1]; o.selSet = selIds(); placeOverlay(o); if (App.kind === 'mp') { o.shadows = mp.shadow; o.shadowH = App.me === 0 ? Math.PI : 0; } }
     R.draw(S, live ? App.alpha : 1, o);
     if (App.mode === 'battle') { hud(false); if (S.over && !App.shown && now - App.overAt > 2200) showResult(); }
@@ -671,6 +693,7 @@
   var q = new URLSearchParams(location.search);
   if (q.get('net') === 'local') Net.useLocal = true;
   if (!R.ok) { $('nogl').hidden = false; }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (R.ok && R.relabel) R.relabel(); });
   enterPlace('sandbox');                       // like TABS: you start on the battlefield with ships to place, not on a title card
   if (q.get('join')) { $('mpcode').value = q.get('join').toUpperCase().slice(0, 5); screen('mp'); $('mpjoin').click(); }
   requestAnimationFrame(frame);
