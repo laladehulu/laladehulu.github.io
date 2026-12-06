@@ -164,7 +164,7 @@
         if (sh.sup) { var sw = B * 0.26, shh = Math.min(B * 0.42, 9) + 1.5; body.box(sh.sup[0] * L, H, -sw, sh.sup[1] * L, H + shh, sw, e.sup); body.box((sh.sup[1] - 0.09) * L, H + shh, -sw * 0.75, (sh.sup[1] - 0.02) * L, H + shh * 2, sw * 0.75, e.sup); }
         else if (kind !== 'monitor' && kind !== 'boat') body.box(L * 0.14, H, -B * 0.22, L * 0.24, H + B * 0.5, B * 0.22, e.sup);
         if (kind === 'boat' && !d.spar) body.box(L * 0.05, H, -B * 0.22, L * 0.25, H + B * 0.38, B * 0.22, e.sup);
-        if (d.spar) body.cylX(L * 0.4, H * 0.8, 0, L * 0.55, 0.12, 4, C.mast);
+        if (d.spar && d.era < 4) body.cylX(L * 0.4, H * 0.8, 0, L * 0.55, 0.12, 4, C.mast);
         if (sh.f) for (i = 0; i < sh.f.length; i++) body.cyl(sh.f[i] * L, H, 0, Math.max(0.8, B * 0.15), Math.min(B * 0.75, 13) + (sh.sup ? 4 : 1), 7, e.fun, C.black);
         if (kind !== 'boat' && kind !== 'monitor') { var mh = Math.min(B * 1.3, 30) + 8; body.cyl(L * 0.2, H, 0, 0.35, mh, 4, C.gun); body.cyl(-L * 0.17, H, 0, 0.3, mh * 0.85, 4, C.gun); body.box(-L * 0.17 - B * 0.35, H + mh * 0.7, -0.12, -L * 0.17, H + mh * 0.85, 0.12, C.teamc); }
         else body.box(-L * 0.42, H, -0.1, -L * 0.41, H + B * 0.9, 0.1, C.gun), body.box(-L * 0.42 - B * 0.6, H + B * 0.55, -0.08, -L * 0.42, H + B * 0.9, 0.08, C.teamc);
@@ -309,7 +309,7 @@
     var dpr = Math.min(1.5, window.devicePixelRatio || 1), w = this.cv.clientWidth, h = this.cv.clientHeight; if (!w || !h) return;
     this.dpr = dpr; this.W = w; this.H = h; this.cv.width = this.hud.width = Math.round(w * dpr); this.cv.height = this.hud.height = Math.round(h * dpr);
   };
-  R.reset = function () { this.sh.length = 0; this.vis = {}; this.fx.length = 0; this.rings.length = 0; this.lines.length = 0; this.cols.length = 0; this.wakes = {}; this.slicks.length = 0; this.lastSimT = 0; this.sel = -1; this.hover = -1; };
+  R.reset = function () { this.pops = []; this.sh.length = 0; this.vis = {}; this.fx.length = 0; this.rings.length = 0; this.lines.length = 0; this.cols.length = 0; this.wakes = {}; this.slicks.length = 0; this.lastSimT = 0; this.sel = -1; this.hover = -1; };
 
   /* ---------- camera ---------- */
   R.updateCam = function () {
@@ -371,6 +371,7 @@
     for (i = 0; i < n; i++) { a = Math.random() * TAU; sp = speed * (0.3 + Math.random());
       this.sh.push({ x: x, y: y, z: z, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: speed * (0.6 + Math.random() * 1.3), a: Math.random() * TAU, w: rr(-9, 9), s: size * (0.5 + Math.random()), c: col[(Math.random() * col.length) | 0], t: 0 }); }
   };
+  var CREWC = [[0.95, 0.95, 0.92], [0.16, 0.22, 0.42], [0.93, 0.76, 0.6]];      // sailors, flung clear
   var WOODC = [[0.42, 0.29, 0.18], [0.62, 0.45, 0.27], [0.85, 0.72, 0.5], [0.96, 0.94, 0.85]], STEELC = [[0.45, 0.49, 0.53], [0.62, 0.66, 0.7], [0.25, 0.27, 0.3], [0.7, 0.25, 0.2]];
   R.consume = function (S) {
     var ev = S.ev, i, e, n, k, uu, dd, vv, wx = S.wind.x * S.wind.s, wy = S.wind.y * S.wind.s, budget = 400, q;
@@ -389,13 +390,14 @@
         case 'h': q = e[3] / 100; this.puff('flash', e[1], e[2], 8, 0, 0, 0, 0.25, q * 5 + 2, q * 10 + 4, 1, 5);
           if (e[5] != null && (uu = S.units[e[5]])) { dd = SH[uu.k]; vv = this.v(uu.id); vv.fl = 1; vv.rv += (Math.random() < 0.5 ? -1 : 1) * Math.min(1.8, e[3] * 0.5 / Math.sqrt(dd.disp) + 0.2); this.debris(e[1], e[2], dd.H + 2, Math.min(7, 2 + (q | 0)), dd.wood ? WOODC : STEELC, 9 + q * 3, 1.2 + q * 0.5); }
           this.puff(e[4] ? 'smokeD' : 'smokeG', e[1], e[2], 9, wx * 0.6 + rr(-2, 2), wy * 0.6 + rr(-2, 2), 3, rr(4, 8), q * 4 + 2, q * 14 + 6, 0.7, 3); if (e[4]) this.puff('fire', e[1], e[2], 7, 0, 0, 2, 0.7, q * 4 + 2, q * 8 + 3, 0.95, 4); budget--; break;
-        case 'x': var L = e[3]; this.puff('flash', e[1], e[2], 20, 0, 0, 0, 0.6, L * 1.0, L * 2.6, 1, 40); this.debris(e[1], e[2], 8, 70, WOODC.concat(STEELC), 34, L * 0.07 + 1.5);
+        case 'x': var L = e[3]; this.puff('flash', e[1], e[2], 20, 0, 0, 0, 0.6, L * 1.0, L * 2.6, 1, 40); this.debris(e[1], e[2], 8, 70, WOODC.concat(STEELC), 34, L * 0.07 + 1.5); this.debris(e[1], e[2], 10, 26, CREWC, 30, 1.4);
+          for (k = 0; k < S.units.length; k++) { uu = S.units[k]; if (uu.state < 2 && Math.abs(uu.x - e[1]) < 500 && Math.abs(uu.y - e[2]) < 500) this.v(uu.id).rv += rr(-2.5, 2.5); }
           for (k = 0; k < 14; k++) { var an = Math.random() * TAU, sp = rr(4, 26); this.puff('fire', e[1] + Math.cos(an) * rr(0, L * 0.4), e[2] + Math.sin(an) * rr(0, L * 0.4), rr(5, 50), Math.cos(an) * sp, Math.sin(an) * sp, rr(10, 40), rr(1.5, 3.5), L * 0.25, L * 0.7, 0.95, 8);
             this.puff('smokeD', e[1] + Math.cos(an) * rr(0, L * 0.5), e[2] + Math.sin(an) * rr(0, L * 0.5), rr(10, 80), Math.cos(an) * sp * 0.4 + wx * 0.5, Math.sin(an) * sp * 0.4 + wy * 0.5, rr(8, 22), rr(20, 55), L * 0.3, L * 1.6, 0.9, 10); }
           this.rings.push({ x: e[1], y: e[2], t: 0, life: 2.6, r0: L * 0.3, r1: L * 5 }); break;
         case 't': var tw = Math.sqrt(e[3]) * 1.5; this.cols.push({ x: e[1], y: e[2], t: 0, life: 4.5, r: tw * 0.7, h: tw * 7 }); this.puff('flash', e[1], e[2], 3, 0, 0, 0, 0.3, tw, tw * 2, 0.9, 8); this.rings.push({ x: e[1], y: e[2], t: 0, life: 2.4, r0: tw * 0.5, r1: tw * 4 }); this.debris(e[1], e[2], 4, 14, STEELC, 22, 2.2); break;
         case 'm': uu = S.units[e[1]]; if (!uu || e[2] === 'struck' || e[2] === 'taken' || e[2] === 'grapple' || e[2] === 'lit' || e[2] === 'blew') break; dd = SH[uu.k];
-          this.debris(uu.x, uu.y, dd.H + 3, Math.max(14, Math.min(46, dd.L / 3)), dd.wood ? WOODC : STEELC, 16 + dd.L * 0.04, 1.6 + dd.L * 0.012); this.v(uu.id).rv += rr(-1.5, 1.5);
+          this.debris(uu.x, uu.y, dd.H + 3, Math.max(14, Math.min(46, dd.L / 3)), dd.wood ? WOODC : STEELC, 16 + dd.L * 0.04, 1.6 + dd.L * 0.012); this.debris(uu.x, uu.y, dd.H + 3, Math.min(14, 3 + dd.crew / 60), CREWC, 14, 1.2); this.v(uu.id).rv += rr(-1.5, 1.5);
           for (k = 0; k < 5; k++) { this.puff('fire', uu.x + rr(-0.3, 0.3) * dd.L * uu.ch, uu.y + rr(-0.3, 0.3) * dd.L * uu.shh, dd.H + 4, rr(-3, 3), rr(-3, 3), rr(6, 14), rr(1, 2.2), dd.B * 0.6, dd.B * 1.6, 0.95, 6); this.puff('smokeD', uu.x + rr(-0.3, 0.3) * dd.L * uu.ch, uu.y + rr(-0.3, 0.3) * dd.L * uu.shh, dd.H + 10, wx * 0.6, wy * 0.6, rr(5, 10), rr(14, 30), dd.B, dd.B * 4, 0.8, 5); }
           this.cols.push({ x: uu.x, y: uu.y, t: 0, life: 2.5, r: dd.B * 0.5, h: dd.B * 2 + 14 }); this.rings.push({ x: uu.x, y: uu.y, t: 0, life: 2.4, r0: dd.L * 0.3, r1: dd.L * 1.6 }); break;
         case 'd': this.cols.push({ x: e[1], y: e[2], t: 0, life: 3, r: 14, h: 60 }); this.rings.push({ x: e[1], y: e[2], t: 0, life: 2, r0: 10, r1: 70 }); break;
@@ -609,7 +611,8 @@
         p = PR[i]; gun = p.g === 'bomb' ? T.BOMB : G[p.g];
         var sx = p.px + (p.x - p.px) * alpha, sy = p.py + (p.y - p.py) * alpha, sz = p.pz + (p.z - p.pz) * alpha; vx = p.vx; vy = p.vy; vz = p.vz; vl = Math.hypot(vx, vy, vz) || 1;
         tail = Math.max(vl * 0.09, wpp * 22); wsh = Math.max(gun.cal / 1000 * 4, wpp * (gun.cal >= 200 ? 4 : 3));
-        var ball = gun.ty === 'ball' || gun.ty === 'bshell' || gun.ty === 'bomb', col = ball ? [0.1, 0.1, 0.11] : gun.cal >= 200 ? [1, 0.9, 0.45] : [1, 0.78, 0.3];
+        var ball = !gun.rk && (gun.ty === 'ball' || gun.ty === 'bshell' || gun.ty === 'bomb'), col = ball ? [0.1, 0.1, 0.11] : gun.rk ? [1, 0.55, 0.15] : gun.cal >= 200 ? [1, 0.9, 0.45] : [1, 0.78, 0.3];
+        if (gun.rk && Math.random() < 0.5) this.puff('smokeW', sx, sy, sz, 0, 0, 0, 2.2, 3, 9, 0.6, 2);
         this.ribbon(bA, sx - vx / vl * tail, sz - vz / vl * tail, sy - vy / vl * tail, sx, sz, sy, wsh, col, 1);
         if (sz > 25) this.gdisc(bA, sx - this.light[0] / this.light[1] * sz, sy - this.light[2] / this.light[1] * sz, Math.max(wsh * 1.2, wpp * 2), [0.05, 0.12, 0.2], 0.28, 0.5, 6);
       }
@@ -642,6 +645,13 @@
       c.font = '800 22px "Barlow Semi Condensed", "Arial Black", Arial, sans-serif'; c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = '#3a2a08'; c.fillStyle = '#f4b62b';
       for (i = 0; i < this._q.length; i++) { var qp = this.project(this._q[i][0], this._q[i][1], this._q[i][2]); if (qp) { c.strokeText('?', qp.x, qp.y); c.fillText('?', qp.x, qp.y); } }
       c.textAlign = 'left';
+    }
+    if (this.pops && this.pops.length) {
+      var now = performance.now(), keep = [];
+      c.textAlign = 'center'; c.font = 'italic 400 21px "IM Fell DW Pica", Georgia, serif'; c.lineWidth = 4; c.lineJoin = 'round';
+      for (i = 0; i < this.pops.length; i++) { var pp = this.pops[i], age = (now - pp.t0) / 2600; if (age >= 1) continue; keep.push(pp); var pq = this.project(pp.x, pp.y, 30); if (!pq) continue;
+        c.globalAlpha = age < 0.7 ? 1 : (1 - age) / 0.3; c.strokeStyle = 'rgba(10,22,30,0.85)'; c.fillStyle = pp.c; c.strokeText(pp.s, pq.x, pq.y - 30 - age * 46); c.fillText(pp.s, pq.x, pq.y - 30 - age * 46); }
+      c.globalAlpha = 1; c.textAlign = 'left'; this.pops = keep;
     }
     // wind rose: turns with the camera so N always points north on screen
     var cx = (o.leftInset || 0) + 62, cy = this.H - (o.bottomInset || 0) - 62, r = 30, a;

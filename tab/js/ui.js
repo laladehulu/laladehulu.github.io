@@ -236,6 +236,7 @@
     $('hquit').textContent = App.kind === 'mp' ? 'Leave match' : 'Back to fleets';
     setSpeed(App.speed, false, true); $('autocam').classList.remove('on'); fitAll(true); App.camT = null; hud(true); T.Audio.mood('war'); T.Audio.ui('start');
     $('linkstate').hidden = App.kind !== 'mp';
+    var bn = $('banner'); bn.classList.remove('go'); void bn.offsetWidth; bn.classList.add('go');
   }
   function setSpeed(v, paused, silent) {
     if (v > 0) { App.speed = v; store('ctt-speed2', v); }
@@ -243,12 +244,14 @@
     Array.prototype.forEach.call($('speeds').children, function (b) { var s = +b.dataset.s; b.classList.toggle('on', App.paused ? s === 0 : s === App.speed); });
     if (!silent && App.kind === 'mp' && App.mode === 'battle') Net.send({ t: 'speed', v: App.speed, p: App.paused });
   }
-  var WHY = { sunk: 'sunk by gunfire', struck: 'struck her colours', blew: 'blew up', torp: 'torpedoed and sunk', founder: 'foundered', burnt: 'burnt to the waterline', ram: 'rammed and sunk', dc: 'depth-charged', lit: 'set alight and aimed', grapple: 'grappled her enemy', taken: 'taken by boarding' };
+  var WHY = { sunk: 'sunk by gunfire', struck: 'struck her colours', blew: 'blew up', torp: 'torpedoed and sunk', founder: 'foundered', burnt: 'burnt to the waterline', ram: 'rammed and sunk', scuttled: 'abandoned and sinking', dc: 'depth-charged', lit: 'set alight and aimed', grapple: 'grappled her enemy', taken: 'taken by boarding' };
+  var POP = { sunk: 'sunk!', struck: 'strikes!', blew: 'blows up!', torp: 'torpedoed!', founder: 'founders!', burnt: 'burnt out!', ram: 'rammed!', scuttled: 'goes down', dc: 'depth-charged!', lit: 'alight!', grapple: 'boards!', taken: 'taken!' };
   function shipName(u) { return T.NAMES[u.nm] + ' (' + SH[u.k].n.toLowerCase() + ')'; }
   function logEvents(S) {
     var ev = S.ev, i, e, li, u, log = $('log');
     for (i = 0; i < ev.length; i++) {
       e = ev[i]; if (e[0] !== 'm' || App.mode !== 'battle') continue; u = S.units[e[1]];
+      if (R.pops && R.pops.length < 14) R.pops.push({ x: u.x, y: u.y, s: T.NAMES[u.nm] + ' ' + (POP[e[2]] || e[2]), c: e[2] === 'taken' || e[2] === 'grapple' || e[2] === 'lit' ? '#ffe9a8' : u.team ? '#ffb3a6' : '#b9dcff', t0: performance.now() });
       li = document.createElement('li'); li.textContent = shipName(u) + ' ' + (WHY[e[2]] || e[2]);
       li.style.setProperty('--c', T.COL.team[e[2] === 'taken' ? 1 - u.team : u.team]);
       log.appendChild(li); while (log.children.length > 7) log.removeChild(log.firstChild);

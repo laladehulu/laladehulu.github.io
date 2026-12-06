@@ -12,15 +12,16 @@
    * el max elevation °, rl reload s, sg dispersion mils (1σ), ty shell type, q penetration quality
    * (1 = WW2 capped AP against KC plate), h0 muzzle height m, bp black powder, br rounds per sprite. */
   T.GUNS = {
-    p9:    { n: '9-pdr long gun', cal: 107, m: 4.1, mv: 440, sph: 1, el: 9, rl: 48, sg: 9, ty: 'ball', h0: 3.5, bp: 1 },
-    p18:   { n: '18-pdr long gun', cal: 135, m: 8.2, mv: 455, sph: 1, el: 9, rl: 58, sg: 9, ty: 'ball', h0: 3.5, bp: 1 },
-    p24:   { n: '24-pdr long gun', cal: 148, m: 10.9, mv: 455, sph: 1, el: 9, rl: 64, sg: 9, ty: 'ball', h0: 3.5, bp: 1 },
-    p32:   { n: '32-pdr long gun', cal: 163, m: 14.5, mv: 485, sph: 1, el: 9, rl: 70, sg: 9, ty: 'ball', h0: 3, bp: 1 },
-    car32: { n: '32-pdr carronade', cal: 163, m: 14.5, mv: 230, sph: 1, el: 9, rl: 40, sg: 14, ty: 'ball', h0: 4, bp: 1 },
-    p68:   { n: '68-pdr smoothbore', cal: 203, m: 30.8, mv: 480, sph: 1, el: 12, rl: 46, sg: 7, ty: 'ball', h0: 4, bp: 1 },
-    mort:  { n: '13-inch sea mortar', cal: 330, m: 91, mv: 262, sph: 1, elMin: 45, el: 80, rl: 240, sg: 16, ty: 'bshell', h0: 3, bp: 1 },
-    d11:   { n: '11-inch Dahlgren', cal: 279, m: 75, mv: 380, sph: 1, el: 7, rl: 110, sg: 8, ty: 'ball', h0: 2.5, bp: 1 },
-    rbl7:  { n: '7-inch Armstrong rifle', cal: 178, m: 50, mv: 340, cd: 0.22, el: 12, rl: 70, sg: 5, ty: 'bshell', h0: 4, bp: 1 },
+    p9:    { n: '9-pdr long gun', cal: 107, m: 4.1, mv: 440, sph: 1, el: 9, rl: 48, sg: 15, ty: 'ball', h0: 3.5, bp: 1 },
+    p18:   { n: '18-pdr long gun', cal: 135, m: 8.2, mv: 455, sph: 1, el: 9, rl: 58, sg: 15, ty: 'ball', h0: 3.5, bp: 1 },
+    p24:   { n: '24-pdr long gun', cal: 148, m: 10.9, mv: 455, sph: 1, el: 9, rl: 64, sg: 15, ty: 'ball', h0: 3.5, bp: 1 },
+    p32:   { n: '32-pdr long gun', cal: 163, m: 14.5, mv: 485, sph: 1, el: 9, rl: 70, sg: 15, ty: 'ball', h0: 3, bp: 1 },
+    car32: { n: '32-pdr carronade', cal: 163, m: 14.5, mv: 230, sph: 1, el: 9, rl: 40, sg: 20, ty: 'ball', h0: 4, bp: 1 },
+    p68:   { n: '68-pdr smoothbore', cal: 203, m: 30.8, mv: 480, sph: 1, el: 12, rl: 46, sg: 10, ty: 'ball', q: 0.85, h0: 4, bp: 1 },
+    rocket:{ n: '32-pdr Congreve rocket', cal: 100, m: 14.5, mv: 215, cd: 0.5, el: 40, rl: 26, sg: 40, ty: 'bshell', dk: 0.3, h0: 4, bp: 1, rk: 1 },
+    mort:  { n: '13-inch sea mortar', cal: 330, m: 91, mv: 262, sph: 1, elMin: 45, el: 80, rl: 200, sg: 16, ty: 'bshell', dk: 0.45, h0: 3, bp: 1 },
+    d11:   { n: '11-inch Dahlgren', cal: 279, m: 75, mv: 380, sph: 1, el: 7, rl: 70, sg: 8, ty: 'ball', q: 1.7, rack: 1, h0: 2.5, bp: 1 },
+    rbl7:  { n: '7-inch Armstrong rifle', cal: 178, m: 50, mv: 340, cd: 0.22, el: 12, rl: 70, sg: 5, ty: 'sap', q: 1.3, h0: 4, bp: 1 },
     rml12: { n: '12-inch 25-ton RML', cal: 305, m: 278, mv: 400, cd: 0.21, el: 10, rl: 120, sg: 5, ty: 'ap', q: 0.45, h0: 4, bp: 1 },
     rml64: { n: '64-pdr RML', cal: 160, m: 29, mv: 380, cd: 0.22, el: 12, rl: 60, sg: 5, ty: 'bshell', h0: 4, bp: 1 },
     h47:   { n: '47 mm Hotchkiss QF', cal: 47, m: 1.5, mv: 570, cd: 0.2, el: 15, rl: 3, sg: 4, ty: 'he', h0: 3 },
@@ -121,7 +122,7 @@
     R: 80, acc: 30, rud: 4, belt: 4, deck: 2, wood: 1, tack: 1, crew: 125, eng: 150, st: ['charge', 'line', 'kite', 'board', 'hold'], dst: 'charge',
     mounts: sides(function (s) { return bat('p9', 7, s); }, function (s) { return bat('car32', 2, s); }), sh: { t: 'sail', m: 2 },
     d: 'Fast, handy and thin-skinned. Outruns anything it cannot fight.' });
-  ship('frigate', { n: 'Frigate', sub1: '38 guns', era: 0, yr: 1795, cat: 'cl', cost: 95, L: 47, B: 12.2, H: 3.6, T: 5.4, disp: 1450, v: 13, prop: 'sail',
+  ship('frigate', { n: 'Frigate', sub1: '38 guns', era: 0, yr: 1795, cat: 'cl', cost: 88, L: 47, B: 12.2, H: 3.6, T: 5.4, disp: 1450, v: 13, prop: 'sail',
     R: 115, acc: 36, rud: 5, belt: 6.5, deck: 3, wood: 1, tack: 1, crew: 310, eng: 200, st: ['line', 'charge', 'kite', 'board', 'hold'], dst: 'line',
     mounts: sides(function (s) { return bat('p18', 14, s); }, function (s) { return bat('car32', 5, s); }).concat([{ g: 'p9', n: 2, x: 0.45, c: 0, w: 18, r: 'm', tr: 0, bat: 1 }]),
     sh: { t: 'sail', m: 3 }, d: 'The eyes of the fleet. An 18-pounder main deck and the legs to choose its fights.' });
@@ -129,7 +130,7 @@
     R: 140, acc: 44, rud: 6, belt: 10, deck: 4, wood: 1, crew: 620, eng: 220, st: ['line', 'charge', 'board', 'hold'], dst: 'line',
     mounts: sides(function (s) { return bat('p32', 14, s); }, function (s) { return bat('p18', 15, s); }, function (s) { return bat('car32', 4, s); }),
     sh: { t: 'sail', m: 3 }, d: 'The backbone of every line of battle: two gun decks, 32-pounders below.' });
-  ship('sol100', { n: 'First rate', sub1: '104 guns', era: 0, yr: 1765, cat: 'cap', cost: 330, L: 60, B: 15.8, H: 7.6, T: 7.5, disp: 3900, v: 9, prop: 'sail',
+  ship('sol100', { n: 'First rate', sub1: '104 guns', era: 0, yr: 1765, cat: 'cap', cost: 290, L: 60, B: 15.8, H: 7.6, T: 7.5, disp: 3900, v: 9, prop: 'sail',
     R: 165, acc: 50, rud: 7, belt: 13.5, deck: 5, wood: 1, crew: 850, eng: 220, st: ['line', 'charge', 'board', 'hold'], dst: 'line',
     mounts: sides(function (s) { return bat('p32', 15, s); }, function (s) { return bat('p24', 14, s); }, function (s) { return bat('p18', 15, s); }, function (s) { return bat('p9', 6, s); }),
     sh: { t: 'sail', m: 3 }, d: 'Three decks, half a ton of iron per broadside, and sides that shrug off anything under 24 pounds.' });
@@ -141,16 +142,21 @@
     mounts: [{ g: 'mort', n: 1, x: 0.05, c: 0, w: 180, r: 'm', tr: 3 }].concat(sides(function (s) { return bat('p9', 3, s, 's'); })),
     sh: { t: 'sail', m: 2 }, d: 'Throws a 200-pound exploding shell three kilometres, on a 30-second arc. Best against ships that sit still.' });
 
+  ship('rocket', { n: 'Rocket ship', sub1: 'Congreve rockets, 1806', era: 0, yr: 1806, cat: 'aux', cost: 110, L: 33, B: 9, H: 2.6, T: 3.6, disp: 430, v: 9.5, prop: 'sail',
+    R: 80, acc: 30, rud: 4, belt: 4, deck: 2, wood: 1, tack: 1, crew: 90, eng: 1100, st: ['kite', 'charge', 'hold'], dst: 'kite',
+    mounts: sides(function (s) { return bat('rocket', 10, s, 'm', 50); }), sh: { t: 'sail', m: 2 },
+    d: 'Twenty rocket frames. Nobody aboard knows where the things will go, but whatever they land on catches fire.' });
+
   // Steam and iron
-  ship('ironclad', { n: 'Broadside ironclad', sub1: '1860', era: 1, yr: 1860, cat: 'cap', cost: 520, L: 118, B: 17.8, H: 5.5, T: 8, disp: 9100, v: 14, prop: 'coal',
+  ship('ironclad', { n: 'Broadside ironclad', sub1: '1860', era: 1, yr: 1860, cat: 'cap', cost: 480, L: 118, B: 17.8, H: 5.5, T: 8, disp: 9100, v: 14, prop: 'coal',
     R: 420, acc: 95, rud: 9, belt: 60, deck: 8, crew: 700, sub: 1.6, eng: 500, st: ['line', 'charge', 'ram', 'board', 'hold'], dst: 'line',
     mounts: sides(function (s) { return bat('p68', 13, s); }, function (s) { return bat('rbl7', 4, s); }),
     sh: { t: 'steel', f: [0.05, -0.08], hull: '#22262b', deck: '#b99d6b', masts: 3 }, d: 'Four and a half inches of iron over teak. Round shot bounces off; her 68-pounders do not.' });
-  ship('monitor', { n: 'Turret monitor', sub1: '1862', era: 1, yr: 1862, cat: 'cap', cost: 300, L: 61, B: 14, H: 0.6, T: 3.5, disp: 1900, v: 7, prop: 'coal',
+  ship('monitor', { n: 'Turret monitor', sub1: '1862', era: 1, yr: 1862, cat: 'cap', cost: 280, L: 61, B: 14, H: 0.6, T: 3.5, disp: 1900, v: 7, prop: 'coal',
     R: 160, acc: 60, rud: 6, belt: 45, deck: 10, tur: 75, crew: 75, sub: 2.2, eng: 300, st: ['charge', 'line', 'hold'], dst: 'charge',
     mounts: [tur('d11', 2, 0.1, 0, 180, 'm', 3)], sh: { t: 'monitor', hull: '#2a2d31', deck: '#3a3d42' },
     d: 'A cheesebox on a raft. Almost nothing above water to hit, two huge guns, and one bad leak from the bottom.' });
-  ship('ram', { n: 'Ironclad ram', sub1: '1871', era: 1, yr: 1871, cat: 'cap', cost: 400, L: 72, B: 15.2, H: 3.2, T: 6.6, disp: 4300, v: 12.6, prop: 'coal',
+  ship('ram', { n: 'Ironclad ram', sub1: '1871', era: 1, yr: 1871, cat: 'cap', cost: 500, L: 72, B: 15.2, H: 3.2, T: 6.6, disp: 4300, v: 12.6, prop: 'coal',
     R: 240, acc: 70, rud: 6, belt: 105, deck: 20, tur: 110, crew: 210, sub: 1.5, ramBow: 1, eng: 300, st: ['ram', 'charge', 'line', 'hold'], dst: 'ram',
     mounts: [tur('rml12', 1, 0.28, 0, 70, 'm', 2)].concat(sides(function (s) { return bat('rml64', 1, s, 's', 50); })),
     sh: { t: 'steel', f: [-0.02], hull: '#2b2f33', deck: '#8f7a55', sup: [-0.15, 0.12] }, d: 'Built around a three-metre iron beak. One good hit below the waterline settles most arguments.' });
@@ -230,6 +236,9 @@
     st: ['torp', 'charge', 'screen', 'hold'], dst: 'torp', mounts: [gun('g40', -0.25, 180, 160, 's')],
     tt: { t: 'tmtb', n: 4, salvos: 1, rl: 0, mode: 'bow', ga: 15 }, sh: { t: 'boat', hull: '#6c7379' },
     d: 'Plywood, three aero engines and four torpedoes at 40 knots.' });
+  ship('emb', { n: 'Explosive motor boat', sub1: '300 kg charge, 1941', era: 4, yr: 1941, cat: 'tb', cost: 45, L: 9, B: 2.2, H: 0.8, T: 0.6, disp: 3, v: 33, prop: 'oil',
+    R: 22, acc: 4, rud: 0.8, belt: 0, deck: 0, crew: 1, eng: 0, st: ['ram'], dst: 'ram', mounts: [], spar: 1, sparWh: 300, fc: 3,
+    sh: { t: 'boat', hull: '#b33a2c' }, d: 'One man, one engine, 300 kg of explosive in the bow. He is supposed to jump off first.' });
   ship('dd2', { n: 'Destroyer', sub1: '1942', era: 4, yr: 1942, cat: 'dd', cost: 430, L: 114.8, B: 12, H: 3.6, T: 4.2, disp: 2500, v: 36, prop: 'oil',
     R: 290, acc: 32, rud: 3.5, belt: 12, deck: 12, crew: 320, sub: 1.1, eng: 7000, fc: 5, radar: 1, smoke: 1, sonar: 2500, dc: 1, aa: [0.2, 0.3, 0.25],
     st: ['screen', 'torp', 'kite', 'charge', 'hold'], dst: 'screen',
@@ -290,8 +299,8 @@
     tt: { t: 'tsub', n: 6, salvos: 4, rl: 150, mode: 'bow', ga: 70 }, sh: { t: 'sub', hull: '#4d5359' },
     d: 'Six bow tubes with gyro-angled, wakeless torpedoes. Patient.' });
   T.SHIPS = S;
-  T.ROSTER = ['sloop', 'frigate', 'sol74', 'sol100', 'fireship', 'bomb', 'sparboat', 'monitor', 'ram', 'ironclad', 'tb', 'tbd', 'pcruiser', 'acruiser', 'predread',
-    'dd1', 'cl1', 'uboat', 'dread06', 'bc', 'sdread', 'mtb', 'dd2', 'ddj', 'sub2', 'cl2', 'tcruiser', 'ca2', 'cvl', 'bb2', 'cv', 'bbsuper'];
+  T.ROSTER = ['sloop', 'frigate', 'sol74', 'sol100', 'fireship', 'bomb', 'rocket', 'sparboat', 'monitor', 'ram', 'ironclad', 'tb', 'tbd', 'pcruiser', 'acruiser', 'predread',
+    'dd1', 'cl1', 'uboat', 'dread06', 'bc', 'sdread', 'emb', 'mtb', 'dd2', 'ddj', 'sub2', 'cl2', 'tcruiser', 'ca2', 'cvl', 'bb2', 'cv', 'bbsuper'];
 
   T.MAPS = {
     cove:  { n: 'Harbour', d: '2.4 × 1.6 km', w: 2400, h: 1600 },

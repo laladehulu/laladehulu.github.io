@@ -76,7 +76,7 @@
     /* de Marre: m·v² = K²·d^1.5·t^1.4 with K calibrated so a 16-inch/50 pierces 829 mm at the muzzle */
     var q = g.q != null ? g.q : (g.ty === 'ball' ? 0.5 : 0.5);
     g.penC = q * 100 * M.pow(g.m, 0.7143) / (56540 * M.pow(g.cal / 100, 1.0714));
-    g.dmg = DMGK[g.ty] * sqrt(g.m) * (g.br || 1);
+    g.dmg = DMGK[g.ty] * sqrt(g.m) * (g.br || 1) * (g.dk || 1);
     g.fire = FIREK[g.ty];
   }
   var ready = false;
@@ -459,7 +459,9 @@
       if (d.air && u.air && g.ty === 'bomb') T.deckHit(S, u, d, dmg);
     } else {
       r = he ? 0.35 : g.ty === 'ball' ? (d.wood ? 0.15 : 0.03) : 0.1;
-      scuff(u, d, dmg * r); u.crew = clamp(u.crew - dmg * r / d.hpMax * 0.3, 0, 1);
+      if (g.rack && !d.wood) { u.hp -= dmg * 0.22; if (rnd(S) < 0.25) u.leak += dmg * 0.006; }      // racking: heavy slow shot that cannot pierce still starts plates and bolts
+      else scuff(u, d, dmg * r);
+      u.crew = clamp(u.crew - dmg * r / d.hpMax * 0.3, 0, 1);
       if (he && rnd(S) < g.fire * 0.6 * flam) u.fire = clamp(u.fire + dmg / d.hpMax + 0.02, 0, 1);
       if (he) { if (rnd(S) < 0.05) u.fcOk = 0; u.aaK *= 0.97; }
       if (g.ty === 'bomb') { u.aaK *= 0.85; if (d.air && u.air) T.deckHit(S, u, d, dmg * 0.5); if (rnd(S) < 0.25) u.fcOk = 0; }
@@ -705,10 +707,11 @@
     }
   }
   function sparHit(S, a, b, db) {
+    var wh = SH[a.k].sparWh || TP.spar.wh;
     a.spar = 0;
     if (rnd(S) < TP.spar.dud) { S.ev.push(['s', a.x, a.y, 100]); }
-    else { S.ev.push(['t', a.x, a.y, TP.spar.wh]); S.stats[a.team].torps++; torpHit(S, b, db, TP.spar.wh, 0, a.team); }
-    if (rnd(S) < 0.6) kill(S, a, 'sunk');
+    else { S.ev.push(['t', a.x, a.y, wh]); S.stats[a.team].torps++; torpHit(S, b, db, wh, 0, a.team); }
+    if (wh > 100 || rnd(S) < 0.6) kill(S, a, 'sunk');
   }
   function foul(S, a, b, db) {
     if (b.fire < 0.9) b.fire = clamp(b.fire + (db.wood ? 0.04 : 0.002), 0, 1);
@@ -741,6 +744,7 @@
   /* ============================== fire, flooding, morale ===================================== */
   function upkeep(S, u, d) {       // once a second
     if (u.state === 2) { u.sinkT -= 1; if (u.sinkT <= 0) u.state = 3; return; }
+    if (u.state === 1) { u.strT = (u.strT || 0) + 1; if (u.strT > 22) { kill(S, u, 'scuttled'); return; } }      // a ship that has struck is abandoned and goes down
     if (u.state === 3) return;
     if (u.fire > 0) {
       var wood = d.wood ? 1 : 0;

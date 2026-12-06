@@ -356,6 +356,7 @@
         R = st === 'kite' || st === 'torp' ? d.eng * 1.25 : st === 'charge' || st === 'screen' ? Math.max(d.L * 1.6 + 50, d.eng * 0.3) : d.eng;
         R = gunRange(S, u, d, R);
         if (!d.gm[0]) R = d.eng > 0 ? d.eng : 4000;
+        if (d.prop === 'sail' && S.tick - u.hitT < 200 && dist < 800 && dist * 0.85 > R) R = dist * 0.85;      // under fire on the way in: haul round and answer with the broadside
         u.dh = broadside(S, u, d, nav, R);
         if (st === 'kite' && dist < R * 0.8) { u.dh = wrap(atan2(dy, dx) + PI - u.side * 0.5); u.thr = 1; }
         else if (st === 'line') u.thr = S.sq[u.sq].length > 1 ? 0.85 : 1;

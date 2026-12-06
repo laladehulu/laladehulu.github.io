@@ -193,3 +193,8 @@ h1 .tee .stem use { fill: var(--mag2); }
   .mainnav button { grid-template-columns: 1fr; gap: 2px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+#banner { position: fixed; left: 50%; top: 34%; transform: translate(-50%, -50%) scale(0.6); font: italic 400 clamp(60px, 13vw, 150px)/1 var(--name); color: #fff; text-shadow: 0 4px 0 var(--mag), 0 10px 30px rgba(0,0,0,0.45); opacity: 0; pointer-events: none; z-index: 40; }
+#banner.go { animation: bang 1.1s ease-out; }
+@keyframes bang { 0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); } 15% { opacity: 1; transform: translate(-50%, -50%) scale(1.08); } 70% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.15); } }
+@media (prefers-reduced-motion: reduce) { #banner.go { animation: none; } }
