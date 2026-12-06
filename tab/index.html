@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600&family=IM+Fell+DW+Pica:ital@0;1&display=swap">
-<link rel="stylesheet" href="css/style.css?v=7">
+<link rel="stylesheet" href="css/style.css?v=9">
 </head>
 <body>
 <canvas id="sea" aria-label="The sea"></canvas>
@@ -42,7 +42,7 @@
   <div class="panel">
     <header><h2>Play a friend</h2><button class="x" data-go="menu" aria-label="Back to the title screen">Back</button></header>
     <div id="mpchoose">
-      <p>One of you hosts and sends the other a five-letter code. You each build a fleet in secret, then both screens run the identical battle.</p>
+      <p>One of you hosts and sends the other a five-letter code. Either of you can change the sea, budget, light and ships allowed once you are in the room. You each build a fleet in secret, then both screens run the identical battle.</p>
       <div class="row2">
         <div>
           <h3>Host a battle</h3>
@@ -107,6 +107,7 @@
     <label>Budget <select id="sbudget"></select></label>
     <label>Light <select id="svis"></select></label>
     <label>Wind from <select id="swind"></select></label>
+    <label id="seral">Ships <select id="sera"></select></label>
   </div>
   <div class="spacer"></div>
   <div id="tbsides" class="seg" role="group" aria-label="Fleet being edited">
@@ -163,14 +164,14 @@
 
 <div id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/dmath.js?v=7"></script>
-<script src="js/data.js?v=7"></script>
-<script src="js/sim.js?v=7"></script>
-<script src="js/ai.js?v=7"></script>
-<script src="js/air.js?v=7"></script>
-<script src="js/gl3d.js?v=7"></script>
-<script src="js/net.js?v=7"></script>
-<script src="js/audio.js?v=7"></script>
-<script src="js/ui.js?v=7"></script>
+<script src="js/dmath.js?v=9"></script>
+<script src="js/data.js?v=9"></script>
+<script src="js/sim.js?v=9"></script>
+<script src="js/ai.js?v=9"></script>
+<script src="js/air.js?v=9"></script>
+<script src="js/gl3d.js?v=9"></script>
+<script src="js/net.js?v=9"></script>
+<script src="js/audio.js?v=9"></script>
+<script src="js/ui.js?v=9"></script>
 </body>
 </html>

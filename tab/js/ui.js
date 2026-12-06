@@ -16,7 +16,7 @@
     mode: 'menu', kind: 'demo', cfg: { map: 'coast', vis: 'day', wind: -1, kn: 14, budget: 4000, eras: null }, sc: null,
     fleets: [[], []], edit: 0, me: 0, S: null, speed: 32, warp: true, paused: false, acc: 0, alpha: 1, auto: true, tool: null, sel: [], dirty: false,
     shown: false, overAt: 0, picked: -1, back: 'menu', seed: 1, hudT: 0,
-    mp: { on: false, my: null, their: null, theirFleet: null, theirSalt: '', sent: false, hashes: {}, peer: {}, peerTick: 0, peerAt: 0, snapWait: false }
+    mp: { on: false, my: null, their: null, theirFleet: null, theirSalt: '', sent: false, shadow: [], hashes: {}, peer: {}, peerTick: 0, peerAt: 0, snapWait: false }
   };
   T.App = App;
   var sp0 = store('ctt-speed2'); if (sp0 === 1 || sp0 === 8 || sp0 === 32 || sp0 === 128) App.speed = sp0;
@@ -97,7 +97,7 @@
       if (T.fleetCost(App.fleets[0]) > sc.budget) App.fleets[0] = [];
       App.edit = 0;
     } else if (kind === 'mp' && !o.keep) { App.fleets = [[], []]; App.edit = App.me; }
-    if (kind === 'mp') { App.edit = App.me; App.mp.my = null; App.mp.their = null; App.mp.theirFleet = null; App.mp.sent = false; }
+    if (kind === 'mp') { App.edit = App.me; App.mp.my = null; App.mp.their = null; App.mp.theirFleet = null; App.mp.sent = false; sendPos(); }
     R.reset(); R.labels = true; R.cam.yaw = 0; R.cam.pitch = 0.74; rebuild(); screen(null);
     if (!App.fleets[App.edit].length && canEdit()) {            // hand the player a ship straight away: the first click on the water places it
       var er0 = erasFor(App.edit), first = kind === 'sandbox' ? 'sol74' : T.ROSTER.filter(function (k) { return !er0 || er0.indexOf(SH[k].era) >= 0; })[0];
@@ -147,7 +147,8 @@
   }
   function refreshTop() {
     var t = App.edit, cost = T.fleetCost(App.fleets[t]), bud = budgetFor(t), left = bud - cost, sandbox = App.kind === 'sandbox';
-    $('tbsettings').hidden = !sandbox; $('tbsides').hidden = !sandbox;
+    var room = App.kind === 'mp';
+    $('tbsettings').hidden = !(sandbox || room); $('tbsides').hidden = !sandbox; $('seral').hidden = !room;
     $('tbtitle').textContent = App.kind === 'challenge' ? App.sc.n : App.kind === 'mp' ? 'You are ' + TEAM[App.me] : 'Sandbox';
     $('tbsub').textContent = App.kind === 'challenge' ? App.sc.hint : App.kind === 'mp' ? T.MAPS[App.cfg.map].n + ', ' + T.VIS[App.cfg.vis].n.toLowerCase() + (App.cfg.eras ? ', ' + T.ERAS[App.cfg.eras[0]].n.toLowerCase() + ' only' : '') : App.fleets[0].length + ' Blue, ' + App.fleets[1].length + ' Red';
     $('tbsub').title = $('tbsub').textContent;
@@ -160,7 +161,7 @@
       st.textContent = App.mp.my ? 'Change fleet' : 'Ready'; st.disabled = !App.mp.my && (App.fleets[App.me].length === 0 || left < 0);
       foe.hidden = false; foe.textContent = !Net.connected() ? 'Link lost, reconnecting…' : App.mp.their ? 'Opponent is ready' : 'Opponent is placing ships'; foe.classList.toggle('ready', !!App.mp.their && Net.connected());
     } else { st.textContent = 'Start battle'; st.disabled = App.fleets[0].length === 0 || T.fleetCost(App.fleets[0]) > budgetFor(0); foe.hidden = true; }
-    if (sandbox) { $('smap').value = App.cfg.map; $('sbudget').value = App.cfg.budget; $('svis').value = App.cfg.vis; $('swind').value = App.cfg.wind; }
+    if (sandbox || room) { $('smap').value = App.cfg.map; $('sbudget').value = App.cfg.budget; $('svis').value = App.cfg.vis; $('swind').value = App.cfg.wind; $('sera').value = App.cfg.eras ? App.cfg.eras[0] : ''; }
   }
   function refreshOrders() {
     var o = $('orders'), fl = App.fleets[App.edit], sel = App.sel.filter(function (i) { return fl[i]; });
@@ -178,7 +179,9 @@
     if (same) h += '<dl class="spec">' + specRows(d).map(function (r) { return '<dt>' + r[0] + '</dt><dd>' + esc(r[1]) + '</dd>'; }).join('') + '</dl>';
     o.innerHTML = h;
   }
-  function changed() { App.dirty = true; save(); refreshTop(); }
+  var posT = 0;
+  function sendPos() { if (App.kind !== 'mp') return; clearTimeout(posT); posT = setTimeout(function () { if (App.kind === 'mp' && App.mode === 'place') Net.send({ t: 'pos', p: App.fleets[App.me].map(function (e) { return [e.x, e.y]; }) }); }, 150); }
+  function changed() { App.dirty = true; save(); refreshTop(); sendPos(); }
   function tryPlace(k, wx, wy, sq, quiet) {
     var t = App.edit, d = SH[k], fl = App.fleets[t], er = erasFor(t), i, e, dx, dy, r;
     if (!canEdit()) { if (!quiet) toast(App.kind === 'mp' ? 'You are marked ready. Press “Change fleet” to edit.' : 'The enemy fleet is fixed in a challenge.'); return false; }
@@ -356,7 +359,7 @@
   function up(e) {
     delete pts[e.pointerId]; if (Object.keys(pts).length < 2) pinch = null;
     var d = drag; drag = null; if (!d) return;
-    if (d.type === 'move' && d.moved) { save(); return; }
+    if (d.type === 'move' && d.moved) { save(); sendPos(); return; }
     if (d.type === 'pan' && !d.moved && d.btn === 0) {
       var p = pos(e);
       if (App.mode === 'battle') { App.picked = R.pick(App.S, p.x, p.y, null); R.sel = App.picked; if (App.picked >= 0) card(); else $('card').hidden = true; }
@@ -417,8 +420,14 @@
   });
   $('tbsides').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; App.edit = +b.dataset.team; App.sel = []; refreshTop(); refreshOrders(); chrome(); });
   $('tbback').addEventListener('click', function () { save(); if (App.kind === 'mp') { Net.send({ t: 'left' }); Net.close(); App.mp.on = false; } screen('menu'); startDemo(); });
-  ['smap', 'sbudget', 'svis', 'swind'].forEach(function (id) {
+  ['smap', 'sbudget', 'svis', 'swind', 'sera'].forEach(function (id) {
     $(id).addEventListener('change', function () {
+      if (App.kind === 'mp') {                                   // in a room either player may change the rules
+        var c = JSON.parse(JSON.stringify(App.cfg));
+        if (id === 'smap') c.map = this.value; else if (id === 'sbudget') c.budget = +this.value; else if (id === 'svis') c.vis = this.value; else if (id === 'swind') c.wind = +this.value; else c.eras = this.value === '' ? null : [+this.value];
+        mpChange(c); return;
+      }
+      if (id === 'sera') return;
       var old = map();
       if (id === 'smap') { App.cfg.map = this.value; var m = map(); App.fleets.forEach(function (fl) { fl.forEach(function (e) { e.x = Math.round(e.x * m.w / old.w); e.y = Math.round(e.y * m.h / old.h); }); }); fitAll(true); }
       else if (id === 'sbudget') App.cfg.budget = +this.value; else if (id === 'svis') App.cfg.vis = this.value; else App.cfg.wind = +this.value;
@@ -453,6 +462,7 @@
   opts($('sbudget'), BUDGETS.map(function (b) { return [b, fmt(b)]; }), 4000);
   opts($('svis'), Object.keys(T.VIS).map(function (k) { return [k, T.VIS[k].n]; }), 'day');
   opts($('swind'), WINDS, -1);
+  opts($('sera'), [['', 'any era']].concat(T.ERAS.map(function (e, i) { return [i, e.n + ' only']; })), '');
   opts($('mpmap'), Object.keys(T.MAPS).map(function (k) { return [k, T.MAPS[k].n + ' (' + T.MAPS[k].d + ')']; }), 'coast');
   opts($('mpbudget'), BUDGETS.map(function (b) { return [b, fmt(b)]; }), 4000);
   opts($('mpvis'), Object.keys(T.VIS).map(function (k) { return [k, T.VIS[k].n]; }), 'day');
@@ -460,7 +470,23 @@
 
   /* ---------------- multiplayer ---------------- */
   var mp = App.mp;
-  function mpCfgOk(c) { return c && T.MAPS[c.map] && T.VIS[c.vis] && BUDGETS.indexOf(c.budget) >= 0 && (c.eras === null || (Array.isArray(c.eras) && c.eras.length === 1 && T.ERAS[c.eras[0]])); }
+  function mpCfgOk(c) { return c && T.MAPS[c.map] && T.VIS[c.vis] && BUDGETS.indexOf(c.budget) >= 0 && WINDS.some(function (w) { return w[0] === c.wind; }) && c.kn === 14 && (c.eras === null || (Array.isArray(c.eras) && c.eras.length === 1 && T.ERAS[c.eras[0]])); }
+  /* New room rules: keep my ships where the new sea, budget and era list allow, and nobody is ready any more. */
+  function applyMpCfg(c, fromPeer) {
+    var old = map(), me = App.me;
+    App.cfg = { map: c.map, vis: c.vis, wind: c.wind, kn: 14, budget: c.budget, eras: c.eras ? [c.eras[0]] : null }; App.mpCfg = App.cfg;
+    var m = map(); App.fleets[me].forEach(function (e) { e.x = e.x * m.w / old.w; e.y = e.y * m.h / old.h; });
+    App.fleets[me] = sanitize(App.fleets[me], me).filter(function (e) { return !App.cfg.eras || App.cfg.eras.indexOf(SH[e.k].era) >= 0; });
+    if (App.tool && App.cfg.eras && App.cfg.eras.indexOf(SH[App.tool].era) < 0) App.tool = null;
+    mp.my = null; mp.their = null; mp.theirFleet = null; mp.sent = false; App.sel = [];
+    rebuild(); chrome(); buildRoster(); refreshTop(); refreshOrders(); fitAll(true); mp.shadow = []; sendPos();
+    if (fromPeer) toast('Your opponent changed the rules: ' + T.MAPS[c.map].n + ', ' + fmt(c.budget) + ' points, ' + T.VIS[c.vis].n.toLowerCase() + (c.eras ? ', ' + T.ERAS[c.eras[0]].n.toLowerCase() + ' only' : ', any era') + '.', 5000);
+  }
+  function mpChange(c) {
+    if (!mpCfgOk(c) || App.mode !== 'place') return;
+    if (mp.sent) { toast('Both fleets are locked in; the battle is about to start.'); refreshTop(); return; }
+    applyMpCfg(c, false); Net.send({ t: Net.role === 'host' ? 'set' : 'req', cfg: App.cfg });
+  }
   $('mphost').addEventListener('click', function () {
     var er = $('mpera').value;
     App.mpCfg = { map: $('mpmap').value, vis: $('mpvis').value, wind: -1, kn: 14, budget: +$('mpbudget').value, eras: er === '' ? null : [+er] };
@@ -505,7 +531,7 @@
   }
   Net.onMessage = function (m) {
     switch (m.t) {
-      case '_up': if (Net.role === 'guest') Net.send({ t: 'hello', v: 1 }); break;
+      case '_up': if (Net.role === 'guest') Net.send({ t: 'hello', v: 1 }); sendPos(); break;
       case '_down': if (App.kind === 'mp' && App.mode === 'place') refreshTop(); break;
       case 'full': toast('That battle already has two players.', 4000); Net.close(); mp.on = false; $('mpchoose').hidden = false; $('mpwait').hidden = true; break;
       case 'hello':
@@ -514,11 +540,22 @@
         sendCfg(); break;
       case 'cfg':
         if (Net.role !== 'guest' || !mpCfgOk(m.cfg)) break;
-        if (!(App.kind === 'mp' && App.mode !== 'menu' && JSON.stringify(App.cfg) === JSON.stringify(m.cfg))) { App.cfg = m.cfg; App.me = 1; enterPlace('mp'); }
+        if (!(App.kind === 'mp' && App.mode !== 'menu')) { App.cfg = m.cfg; App.me = 1; enterPlace('mp'); }
+        else if (App.mode === 'place' && JSON.stringify(App.cfg) !== JSON.stringify(m.cfg) && !mp.sent) applyMpCfg(m.cfg, true);
         else if (App.mode === 'battle' && m.mode === 'place') enterPlace('mp', { keep: true });
         if (m.h != null && App.mode === 'place') mp.their = m.h;
         if (mp.my && App.mode === 'place') Net.send({ t: 'commit', h: mp.my.h });
         refreshTop(); maybeReveal(); break;
+      case 'req':             // the guest asks for new rules: the host applies them and announces the result
+        if (Net.role !== 'host' || App.kind !== 'mp' || App.mode !== 'place' || mp.sent || !mpCfgOk(m.cfg)) { if (Net.role === 'host' && App.kind === 'mp') Net.send({ t: 'set', cfg: App.cfg }); break; }
+        applyMpCfg(m.cfg, true); Net.send({ t: 'set', cfg: App.cfg }); break;
+      case 'set':
+        if (Net.role !== 'guest' || App.kind !== 'mp' || App.mode !== 'place' || mp.sent || !mpCfgOk(m.cfg)) break;
+        if (JSON.stringify(App.cfg) !== JSON.stringify(m.cfg)) applyMpCfg(m.cfg, true); break;
+      case 'pos':             // where the other player's ships are, shown as unknown silhouettes
+        if (App.kind !== 'mp' || !Array.isArray(m.p)) break;
+        var zo = T.zone(map(), 1 - App.me);
+        mp.shadow = m.p.slice(0, MAXU).filter(function (q) { return Array.isArray(q) && isFinite(q[0]) && isFinite(q[1]); }).map(function (q) { return [M.clamp(+q[0], zo.x0, zo.x1), M.clamp(+q[1], zo.y0, zo.y1)]; }); break;
       case 'commit': if (App.mode !== 'place') break; mp.their = m.h; refreshTop(); maybeReveal(); if (!mp.my) toast('Your opponent is ready.'); break;
       case 'uncommit': if (!mp.sent) { mp.their = null; refreshTop(); } break;
       case 'reveal':
@@ -611,7 +648,7 @@
     }
     if (App.camT) { if (App.mode === 'place') { R.setView(App.camT); App.camT = null; } else R.lerpView(App.camT, 1 - Math.pow(0.03, dt)); }
     var o = { leftInset: App.mode === 'menu' ? Math.max(0, R.W - 250) : 0, bottomInset: App.mode === 'place' ? 168 : App.mode === 'battle' ? 56 : 0 };
-    if (App.mode === 'place') { o.placing = true; o.zones = [App.edit === 0 ? 2 : (App.kind === 'mp' ? 0 : 1), App.edit === 1 ? 2 : (App.kind === 'mp' ? 0 : 1)]; o.selSet = selIds(); placeOverlay(o); }
+    if (App.mode === 'place') { o.placing = true; o.zones = [App.edit === 0 ? 2 : 1, App.edit === 1 ? 2 : 1]; o.selSet = selIds(); placeOverlay(o); if (App.kind === 'mp') { o.shadows = mp.shadow; o.shadowH = App.me === 0 ? Math.PI : 0; } }
     R.draw(S, live ? App.alpha : 1, o);
     if (App.mode === 'battle') { hud(false); if (S.over && !App.shown && now - App.overAt > 2200) showResult(); }
     else if (App.mode === 'menu' && S.over && now - App.overAt > 6000) startDemo();

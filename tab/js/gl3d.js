@@ -572,6 +572,13 @@
     }
     for (i = 0; i < S.units.length; i++) { u = S.units[i]; if (u.air) { var dk = 0, pl = u.air.planes; for (j = 0; j < pl.length; j++) { var st2 = PP[pl[j]].s; if (st2 === 1 || st2 === 7) dk++; } u._deck = dk; } }
     for (i = 0; i < planes.length; i++) { it = planes[i]; p = it.p; trs(this.M, it.x, it.z, it.y, p.h, it.s); var pitch = Math.atan2(p.vz || 0, Math.max(20, p.v)); if (pitch < -0.15 || pitch > 0.15) mul(this.M, this.M, rotZ(this.M2, pitch)); this.drawMesh(it.m, this.M, TEAMF[p.team], 1, -1e9); }
+    this._q = [];
+    if (o.shadows && o.shadows.length) {                       // the other player's ships while placing: where, but not what
+      if (!this.mystery) { var mm = new MB(); mm.prism(outline(64, 15, 'steel'), -2, 7, C.black, C.black, 1); mm.box(-8, 7, -4, 10, 14, 4, C.black); mm.cyl(4, 14, 0, 0.9, 20, 5, C.black); mm.box(-20, 7, -2.5, -12, 11, 2.5, C.black); this.mystery = this.mesh(mm); }
+      gl.uniform1f(uM.uMode, 1); gl.uniform4f(uM.uFlat, 0.07, 0.07, 0.09, 1);
+      for (i = 0; i < o.shadows.length; i++) { var sh2 = o.shadows[i], ss = this.shipScale({ L: 64 }, sh2[0], sh2[1]); trs(this.M, sh2[0], 0, sh2[1], o.shadowH || 0, ss); this.drawMesh(this.mystery, this.M, WHITE, 1, 0); this._q.push([sh2[0], sh2[1], 40 * ss]); }
+      gl.uniform1f(uM.uMode, 0);
+    }
     if (o.ghost) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); var gd = SH[o.ghost.k]; trs(this.M, o.ghost.x, 0, o.ghost.y, o.ghost.h, this.shipScale(gd, o.ghost.x, o.ghost.y)); this.drawMesh(this.model(o.ghost.k).full, this.M, o.ghost.ok ? TEAMF[o.ghost.team] : [0.3, 0.3, 0.3], o.ghost.ok ? 0.75 : 0.35, 0); gl.disable(gl.BLEND); }
 
     // ---- things in the air: shells, splashes, smoke, fire ----
@@ -607,6 +614,11 @@
       c.fillStyle = 'rgba(12,24,32,0.75)'; c.fillRect(x - 1, y - 1, bw + 2, bh + 2 + (u.flood > 0.02 ? 3 : 0));
       c.fillStyle = u.state === 1 ? '#f2f2ee' : COL.team[u.team]; c.fillRect(x, y, bw * f, bh);
       if (u.flood > 0.02) { c.fillStyle = '#7fd0ff'; c.fillRect(x, y + bh + 1, bw * Math.min(1, u.flood), 2); }
+    }
+    if (this._q && this._q.length) {
+      c.font = '800 22px "Barlow Semi Condensed", "Arial Black", Arial, sans-serif'; c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = '#3a2a08'; c.fillStyle = '#f4b62b';
+      for (i = 0; i < this._q.length; i++) { var qp = this.project(this._q[i][0], this._q[i][1], this._q[i][2]); if (qp) { c.strokeText('?', qp.x, qp.y); c.fillText('?', qp.x, qp.y); } }
+      c.textAlign = 'left';
     }
     // wind rose: turns with the camera so N always points north on screen
     var cx = (o.leftInset || 0) + 62, cy = this.H - (o.bottomInset || 0) - 62, r = 30, a;

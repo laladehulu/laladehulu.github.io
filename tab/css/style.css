@@ -179,7 +179,7 @@ h1 .tee .stem use { fill: var(--mag2); }
 #rtable thead th { font: italic 400 19px var(--name); border-bottom: 1px solid var(--ink); }
 .actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
-#toast { position: fixed; left: 50%; top: 70px; transform: translateX(-50%); background: var(--ink); color: var(--paper); padding: 8px 16px; border-radius: 2px; z-index: 50; opacity: 0; transition: opacity 0.25s; pointer-events: none; max-width: 90vw; text-align: center; }
+#toast { position: fixed; left: 50%; top: 124px; transform: translateX(-50%); background: var(--ink); color: var(--paper); padding: 8px 16px; border-radius: 2px; z-index: 50; opacity: 0; transition: opacity 0.25s; pointer-events: none; max-width: 90vw; text-align: center; }
 #toast.on { opacity: 1; }
 
 @media (max-width: 860px) {
