@@ -35,9 +35,8 @@
   function windDir(seed) { return App.cfg.wind >= 0 ? App.cfg.wind : ((seed >>> 0) % 72) * 5; }
   function battleCfg(seed, fleets) { return { seed: seed | 0, map: map(), vis: App.cfg.vis, wind: [windDir(seed), App.cfg.kn], fleets: fleets || App.fleets }; }
   function fitAll(snap) {
-    var m = map(), ins = App.mode === 'place' ? { l: 300, r: App.sel.length ? 290 : 20, t: 64, b: 20 } : { l: 20, r: 20, t: 70, b: 70 };
-    if (R.W < 860) ins = { l: 10, r: 10, t: 60, b: App.mode === 'place' ? R.H * 0.4 : 70 };
-    var c = R.fit(0, 0, m.w, m.h, 0.06, ins); App.camT = c; if (snap) { R.cam.x = c.x; R.cam.y = c.y; R.cam.z = c.z; }
+    var m = map(), ins = App.mode === 'place' ? { l: 20, r: App.sel.length && R.W >= 860 ? 290 : 20, t: 64, b: 170 } : { l: 20, r: 20, t: 70, b: 70 };
+    var c = R.fitBox(0, 0, m.w, m.h, 0.03, ins); App.camT = c; if (snap) R.setView(c);
   }
 
   /* ---------------- title-screen demo battle ---------------- */
@@ -47,7 +46,7 @@
     App.cfg = { map: d[2], vis: d[5], wind: d[4][0], kn: d[4][1], budget: d[3], eras: null };
     App.fleets = [T.buildFleet(T.DOCTRINES[d[0]].g, d[3], 0, m, seed), T.buildFleet(T.DOCTRINES[d[1]].g, d[3], 1, m, seed + 1)];
     App.S = T.newBattle(battleCfg(seed)); App.kind = 'demo'; App.mode = 'menu'; App.acc = 0; App.paused = false; App.auto = true; App.shown = false; App.overAt = 0; App.sel = [];
-    R.reset(); R.labels = false; fitAll(true); chrome();
+    R.reset(); R.labels = false; R.cam.yaw = -0.5; R.cam.pitch = 0.6; fitAll(true); chrome();
   }
 
   /* ---------------- placement ---------------- */
@@ -84,7 +83,10 @@
     if (kind === 'sandbox' && !o.keep) {
       var sv = store('ctt-sandbox');
       if (sv && sv.cfg && T.MAPS[sv.cfg.map] && T.VIS[sv.cfg.vis]) { App.cfg = { map: sv.cfg.map, vis: sv.cfg.vis, wind: +sv.cfg.wind >= -1 ? +sv.cfg.wind : -1, kn: 14, budget: BUDGETS.indexOf(sv.cfg.budget) >= 0 ? sv.cfg.budget : 4000, eras: null }; App.fleets = [sanitize(sv.fleets && sv.fleets[0], 0), sanitize(sv.fleets && sv.fleets[1], 1)]; }
-      else { App.cfg = { map: 'coast', vis: 'day', wind: -1, kn: 14, budget: 4000, eras: null }; App.fleets = [[], []]; }
+      else {                                                       // first visit: a small sea and an enemy already waiting
+        App.cfg = { map: 'sail', vis: 'day', wind: -1, kn: 14, budget: 2000, eras: null };
+        App.fleets = [[], sanitize(T.buildFleet(T.DOCTRINES.line1805.g, 1500, 1, T.MAPS.sail, 11, MAXU), 1)];
+      }
       App.edit = 0;
     } else if (kind === 'challenge' && !o.keep) {
       var sc = o.sc; App.sc = sc;
@@ -96,7 +98,12 @@
       App.edit = 0;
     } else if (kind === 'mp' && !o.keep) { App.fleets = [[], []]; App.edit = App.me; }
     if (kind === 'mp') { App.edit = App.me; App.mp.my = null; App.mp.their = null; App.mp.theirFleet = null; App.mp.sent = false; }
-    R.reset(); R.labels = true; rebuild(); screen(null); chrome(); buildRoster(); refreshTop(); refreshOrders(); fitAll(true);
+    R.reset(); R.labels = true; R.cam.yaw = 0; R.cam.pitch = 0.74; rebuild(); screen(null);
+    if (!App.fleets[App.edit].length && canEdit()) {            // hand the player a ship straight away: the first click on the water places it
+      var er0 = erasFor(App.edit), first = kind === 'sandbox' ? 'sol74' : T.ROSTER.filter(function (k) { return !er0 || er0.indexOf(SH[k].era) >= 0; })[0];
+      if (first) { App.tool = first; App.tab = SH[first].era; toast('You are Blue. Click the water in the blue box to place a ' + SH[first].n.toLowerCase() + ', or drag to lay down a line. Then press Start battle.', 8000); }
+    }
+    chrome(); buildRoster(); refreshTop(); refreshOrders(); blurb(null); fitAll(true);
     opts($('doctrine'), [['', 'Load a doctrine…']].concat(Object.keys(T.DOCTRINES).filter(function (k) { var er = erasFor(App.edit); return !er || er.indexOf(T.DOCTRINES[k].era) >= 0; }).map(function (k) { return [k, T.DOCTRINES[k].n]; })), '');
   }
   function save() {
@@ -105,15 +112,13 @@
   }
 
   function buildRoster() {
-    var er = erasFor(App.edit), h = '', lastEra = -1;
-    T.ROSTER.forEach(function (k) {
-      var d = SH[k];
-      if (d.era !== lastEra) { lastEra = d.era; h += '<h4>' + esc(T.ERAS[d.era].n) + '<small>' + T.ERAS[d.era].y + '</small></h4>'; }
-      var locked = er && er.indexOf(d.era) < 0;
-      h += '<button class="unit' + (locked ? ' locked' : '') + '" data-k="' + k + '"' + (locked ? ' disabled' : '') + '><canvas width="148" height="64"></canvas><span class="nm">' + esc(d.n) + '<span class="sb">' + esc(d.sub1) + '</span></span><span class="cost">' + d.cost + '</span></button>';
-    });
-    $('roster').innerHTML = h;
-    Array.prototype.forEach.call($('roster').querySelectorAll('.unit'), function (b) { T.drawShipIcon(b.querySelector('canvas'), b.dataset.k); });
+    var er = erasFor(App.edit);
+    if (App.tab == null || (er && er.indexOf(App.tab) < 0)) App.tab = er ? er[0] : 0;
+    $('tabs').innerHTML = T.ERAS.map(function (e, i) { return '<button role="tab" data-era="' + i + '"' + (er && er.indexOf(i) < 0 ? ' disabled' : '') + (i === App.tab ? ' class="on" aria-selected="true"' : '') + ' title="' + e.y + '">' + esc(e.n) + '</button>'; }).join('');
+    $('roster').innerHTML = T.ROSTER.filter(function (k) { return SH[k].era === App.tab; }).map(function (k) {
+      var d = SH[k]; return '<button class="unit" data-k="' + k + '" title="' + esc(d.sub1) + '"><canvas width="208" height="116"></canvas><span class="nm">' + esc(d.n) + '</span><span class="cost">' + d.cost + '</span></button>';
+    }).join('');
+    Array.prototype.forEach.call($('roster').querySelectorAll('.unit'), function (b) { R.thumb(b.querySelector('canvas'), b.dataset.k); });
     blurb(null);
   }
   function gunList(d, role) {
@@ -136,8 +141,7 @@
     return rows;
   }
   function blurb(k) {
-    k = k || App.tool; var b = $('blurb');
-    if (!k) { b.innerHTML = '<b>The yard</b>Pick a ship, then click the sea inside your box to place one, or drag to lay down a squadron.'; return; }
+    k = k || App.tool; var b = $('blurb'); b.hidden = !k; if (!k) return;
     var d = SH[k], r = specRows(d);
     b.innerHTML = '<b>' + esc(d.n) + '</b>' + esc(d.d) + '<div class="st">' + esc(r[0][1]) + (r[1] && r[1][0] === 'Guns' ? '; ' + esc(r[1][1]) : '') + '</div>';
   }
@@ -223,7 +227,7 @@
   function begin(seed) {
     App.seed = seed | 0; App.S = T.newBattle(battleCfg(seed)); App.mode = 'battle'; App.acc = 0; App.alpha = 1; App.paused = false; App.shown = false; App.overAt = 0; App.auto = true; App.picked = -1;
     App.mp.hashes = {}; App.mp.peer = {}; App.mp.peerTick = 0; App.mp.snapWait = false;
-    R.reset(); R.labels = $('bars').classList.contains('on'); screen(null); chrome(); $('log').innerHTML = ''; $('card').hidden = true;
+    R.reset(); R.labels = $('bars').classList.contains('on'); R.cam.yaw = 0; R.cam.pitch = 0.74; screen(null); chrome(); $('log').innerHTML = ''; $('card').hidden = true;
     $('hname0').textContent = App.kind === 'mp' ? (App.me === 0 ? 'You' : 'Opponent') : 'Blue'; $('hname1').textContent = App.kind === 'mp' ? (App.me === 1 ? 'You' : 'Opponent') : 'Red';
     $('hquit').textContent = App.kind === 'mp' ? 'Leave match' : 'Back to fleets';
     setSpeed(App.speed, false, true); $('autocam').classList.add('on'); fitAll(true); hud(true);
@@ -294,11 +298,8 @@
   /* ---------------- canvas input ---------------- */
   var drag = null, pts = {}, pinch = null, mouse = { x: 0, y: 0, in: false };
   function pos(e) { var r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
-  function zoomAt(px, py, f) {
-    var wx = R.wx(px), wy = R.wy(py), m = map(), zmin = Math.min(R.W / m.w, R.H / m.h) * 0.45;
-    R.cam.z = M.clamp(R.cam.z * f, zmin, 6); R.cam.x = wx - (px - R.W / 2) / R.cam.z; R.cam.y = wy - (py - R.H / 2) / R.cam.z;
-    App.auto = false; App.camT = null; $('autocam').classList.remove('on');
-  }
+  function stopAuto() { App.auto = false; App.camT = null; $('autocam').classList.remove('on'); }
+  function zoomAt(px, py, f) { var m = map(); R.zoomAt(px, py, f, 80, Math.max(m.w, m.h) * 2.8); stopAuto(); }
   cv.addEventListener('contextmenu', function (e) { e.preventDefault(); });
   cv.addEventListener('wheel', function (e) { e.preventDefault(); if (App.mode === 'menu') return; var p = pos(e); zoomAt(p.x, p.y, Math.exp(-e.deltaY * 0.0015)); }, { passive: false });
   cv.addEventListener('pointerdown', function (e) {
@@ -306,38 +307,47 @@
     var p = pos(e); pts[e.pointerId] = p; try { cv.setPointerCapture(e.pointerId); } catch (x) { /* fine */ }
     var ids = Object.keys(pts);
     if (ids.length === 2) { var a = pts[ids[0]], b = pts[ids[1]]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 }; drag = null; return; }
-    var pan = { type: 'pan', x: p.x, y: p.y, cx: R.cam.x, cy: R.cam.y, moved: false, btn: e.button };
-    if (App.mode !== 'place' || e.button === 1) { drag = pan; return; }
-    var hit = pickEntry(p.x, p.y), wx = R.wx(p.x), wy = R.wy(p.y), fl = App.fleets[App.edit];
-    if (e.button === 2) { if (hit >= 0) removeIdx([hit]); else drag = pan; return; }
-    if (hit >= 0) {
+    R.updateCam();
+    var w = R.unproject(p.x, p.y), pan = { type: 'pan', x: p.x, y: p.y, grab: w, moved: false, btn: e.button }, orbit = { type: 'orbit', x: p.x, y: p.y, moved: false, btn: e.button };
+    if (e.button === 1) { drag = orbit; return; }
+    if (App.mode !== 'place') { drag = e.button === 2 ? orbit : pan; return; }
+    var hit = pickEntry(p.x, p.y), fl = App.fleets[App.edit];
+    if (e.button === 2) { if (hit >= 0) removeIdx([hit]); else drag = orbit; return; }
+    if (hit >= 0 && w) {
       var sq = fl[hit].sq; App.sel = e.shiftKey ? [hit] : fl.map(function (en, i) { return en.sq === sq ? i : -1; }).filter(function (i) { return i >= 0; });
-      drag = { type: 'move', wx: wx, wy: wy, orig: App.sel.map(function (i) { return [fl[i].x, fl[i].y]; }), moved: false, x: p.x, y: p.y };
+      drag = { type: 'move', wx: w.x, wy: w.y, orig: App.sel.map(function (i) { return [fl[i].x, fl[i].y]; }), moved: false, x: p.x, y: p.y };
       refreshOrders(); chrome(); return;
     }
-    if (App.tool) { var nsq = nextSq(App.edit), ok = tryPlace(App.tool, wx, wy, nsq, false); drag = { type: 'paint', sq: nsq, lx: wx, ly: wy, any: ok }; if (ok) { App.sel = [App.fleets[App.edit].length - 1]; refreshOrders(); chrome(); } return; }
+    if (App.tool && w) { var nsq = nextSq(App.edit), ok = tryPlace(App.tool, w.x, w.y, nsq, false); drag = { type: 'paint', sq: nsq, lx: w.x, ly: w.y, any: ok }; if (ok) { App.sel = [App.fleets[App.edit].length - 1]; refreshOrders(); chrome(); } return; }
     drag = pan;
   });
   cv.addEventListener('pointermove', function (e) {
-    var p = pos(e); mouse.x = p.x; mouse.y = p.y; mouse.in = true;
+    var p = pos(e), w; mouse.x = p.x; mouse.y = p.y; mouse.in = true;
     if (pts[e.pointerId]) pts[e.pointerId] = p;
     var ids = Object.keys(pts);
     if (pinch && ids.length === 2) {
       var a = pts[ids[0]], b = pts[ids[1]], d = Math.hypot(a.x - b.x, a.y - b.y), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+      R.updateCam(); var w0 = R.unproject(pinch.mx, pinch.my);
       if (pinch.d > 0) zoomAt(mx, my, d / pinch.d);
-      R.cam.x -= (mx - pinch.mx) / R.cam.z; R.cam.y -= (my - pinch.my) / R.cam.z; pinch = { d: d, mx: mx, my: my }; return;
+      if (w0) R.grab(w0, mx, my);
+      pinch = { d: d, mx: mx, my: my }; return;
     }
     if (!drag) { if (App.mode !== 'menu' && App.S) R.hover = R.pick(App.S, p.x, p.y, App.mode === 'place' ? App.edit : null); return; }
     if (drag.type === 'pan') {
       if (!drag.moved && Math.hypot(p.x - drag.x, p.y - drag.y) < 5) return;
-      drag.moved = true; R.cam.x = drag.cx - (p.x - drag.x) / R.cam.z; R.cam.y = drag.cy - (p.y - drag.y) / R.cam.z; App.auto = false; App.camT = null; $('autocam').classList.remove('on');
+      drag.moved = true; if (drag.grab) R.grab(drag.grab, p.x, p.y); stopAuto();
+    } else if (drag.type === 'orbit') {
+      drag.moved = true; R.orbit((p.x - drag.x) * 0.006, (p.y - drag.y) * 0.005); drag.x = p.x; drag.y = p.y;
+      if (App.mode === 'place') fitAll(false);
     } else if (drag.type === 'paint') {
-      var wx = R.wx(p.x), wy = R.wy(p.y), d2 = SH[App.tool], gap = d2.cat === 'tb' ? d2.L * 1.8 + 40 : Math.max(d2.L * 2.4, d2.L + 70);
-      if (Math.hypot(wx - drag.lx, wy - drag.ly) >= gap) { if (tryPlace(App.tool, wx, wy, drag.sq, true)) { drag.lx = wx; drag.ly = wy; var fl = App.fleets[App.edit]; App.sel = fl.map(function (en, i) { return en.sq === drag.sq ? i : -1; }).filter(function (i) { return i >= 0; }); refreshOrders(); chrome(); } }
+      w = R.unproject(p.x, p.y); if (!w) return;
+      var d2 = SH[App.tool], gap = d2.cat === 'tb' ? d2.L * 1.8 + 40 : Math.max(d2.L * 2.4, d2.L + 70);
+      if (Math.hypot(w.x - drag.lx, w.y - drag.ly) >= gap) { if (tryPlace(App.tool, w.x, w.y, drag.sq, true)) { drag.lx = w.x; drag.ly = w.y; var fl = App.fleets[App.edit]; App.sel = fl.map(function (en, i) { return en.sq === drag.sq ? i : -1; }).filter(function (i) { return i >= 0; }); refreshOrders(); chrome(); } }
     } else if (drag.type === 'move' && canEdit()) {
       if (!drag.moved && Math.hypot(p.x - drag.x, p.y - drag.y) < 5) return;
+      w = R.unproject(p.x, p.y); if (!w) return;
       drag.moved = true;
-      var dx = R.wx(p.x) - drag.wx, dy = R.wy(p.y) - drag.wy, z = T.zone(map(), App.edit), f2 = App.fleets[App.edit];
+      var dx = w.x - drag.wx, dy = w.y - drag.wy, z = T.zone(map(), App.edit), f2 = App.fleets[App.edit];
       drag.orig.forEach(function (o) { dx = M.clamp(dx, z.x0 - o[0], z.x1 - o[0]); dy = M.clamp(dy, z.y0 - o[1], z.y1 - o[1]); });
       App.sel.forEach(function (ix, j) { f2[ix].x = Math.round(drag.orig[j][0] + dx); f2[ix].y = Math.round(drag.orig[j][1] + dy); });
       App.dirty = true;
@@ -358,6 +368,9 @@
   window.addEventListener('resize', function () { R.resize(); });
   window.addEventListener('keydown', function (e) {
     if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+    var pk = { w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key.length === 1 ? e.key.toLowerCase() : e.key];
+    if (pk && App.mode !== 'menu' && $('result').hidden) { var st = R.cam.dist * 0.07, cy = Math.cos(R.cam.yaw), sy = Math.sin(R.cam.yaw); R.cam.tx += (pk[0] * cy - pk[1] * sy) * st; R.cam.ty += (pk[0] * sy + pk[1] * cy) * st; stopAuto(); e.preventDefault(); return; }
+    if (App.mode !== 'menu' && (e.key === 'q' || e.key === 'Q' || e.key === 'e' || e.key === 'E')) { R.orbit(e.key === 'q' || e.key === 'Q' ? -0.2 : 0.2, 0); if (App.mode === 'place') fitAll(false); return; }
     if (App.mode === 'place') {
       var fl = App.fleets[App.edit];
       if (e.key === 'Escape') { App.tool = null; App.sel = []; refreshOrders(); refreshTop(); chrome(); blurb(null); }
@@ -388,6 +401,7 @@
   }
   $('chlist').addEventListener('click', function (e) { var b = e.target.closest('[data-ch]'); if (b) enterPlace('challenge', { sc: T.SCENARIOS[+b.dataset.ch] }); });
   $('roster').addEventListener('click', function (e) { var b = e.target.closest('.unit'); if (!b || b.disabled) return; App.tool = App.tool === b.dataset.k ? null : b.dataset.k; App.sel = []; refreshOrders(); refreshTop(); chrome(); blurb(null); });
+  $('tabs').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b || b.disabled) return; App.tab = +b.dataset.era; buildRoster(); refreshTop(); });
   $('roster').addEventListener('mouseover', function (e) { var b = e.target.closest('.unit'); if (b) blurb(b.dataset.k); });
   $('roster').addEventListener('mouseleave', function () { blurb(null); });
   $('doctrine').addEventListener('change', function () { loadDoctrine(this.value); this.value = ''; });
@@ -534,23 +548,23 @@
 
   /* ---------------- frame loop ---------------- */
   var last = performance.now();
-  function overlay(c, r) {
-    var fl = App.fleets[App.edit], i, e, d;
+  function placeOverlay(o) {
+    var fl = App.fleets[App.edit], e, d;
     if (App.sel.length) {
-      c.save(); c.strokeStyle = 'rgba(208,69,140,0.6)'; c.lineWidth = 1; c.setLineDash([3, 4]); c.beginPath();
-      App.sel.forEach(function (ix, j) { e = fl[ix]; if (!e) return; if (j) c.lineTo(r.sx(e.x), r.sy(e.y)); else c.moveTo(r.sx(e.x), r.sy(e.y)); }); c.stroke(); c.restore();
+      o.links = App.sel.map(function (i) { return fl[i]; }).filter(Boolean).map(function (en) { return [en.x, en.y]; });
       e = fl[App.sel[0]];
-      if (e) { d = SH[e.k]; if (d.reach) r.ring(e.x, e.y, d.reach, 'rgba(238,245,246,0.35)', [2, 6]); if (d.eng) r.ring(e.x, e.y, d.eng, 'rgba(208,69,140,0.55)', [6, 5]); if (d.tt) r.ring(e.x, e.y, TP[d.tt.t].rng, 'rgba(127,214,240,0.5)', [1, 5]);
-        c.strokeStyle = '#eef5f6'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(r.sx(e.x), r.sy(e.y)); c.lineTo(r.sx(e.x) + Math.cos(e.h) * 46, r.sy(e.y) + Math.sin(e.h) * 46); c.stroke(); }
+      if (e) { d = SH[e.k]; o.rings = []; if (d.reach) o.rings.push({ x: e.x, y: e.y, r: d.reach, c: [1, 1, 1], a: 0.4 }); if (d.eng) o.rings.push({ x: e.x, y: e.y, r: d.eng, c: [0.95, 0.25, 0.6], a: 0.7 }); if (d.tt) o.rings.push({ x: e.x, y: e.y, r: TP[d.tt.t].rng, c: [0.55, 0.9, 1], a: 0.6 }); o.arrow = { x: e.x, y: e.y, h: e.h }; }
     }
     if (App.tool && mouse.in && !drag && canEdit()) {
-      var wx = r.wx(mouse.x), wy = r.wy(mouse.y), ok = inZone(App.edit, wx, wy) && T.fleetCost(fl) + SH[App.tool].cost <= budgetFor(App.edit);
-      r.ghost(App.tool, App.edit, wx, wy, faceEnemy(App.edit), ok);
+      var w = R.unproject(mouse.x, mouse.y);
+      if (w) o.ghost = { k: App.tool, team: App.edit, x: w.x, y: w.y, h: faceEnemy(App.edit), ok: inZone(App.edit, w.x, w.y) && T.fleetCost(fl) + SH[App.tool].cost <= budgetFor(App.edit) };
     }
+    o.hint = !fl.length && canEdit() ? App.edit : -1;
   }
   function frame(now) {
     requestAnimationFrame(frame);
     var dt = Math.min(0.25, (now - last) / 1000); last = now;
+    if (!R.ok) return;
     if (R.W !== cv.clientWidth || R.H !== cv.clientHeight) { R.resize(); if (App.auto || App.mode !== 'battle') fitAll(App.mode !== 'battle'); }
     if (App.mode === 'place' && App.dirty) rebuild();
     var S = App.S; if (!S || !R.W) return;
@@ -574,6 +588,7 @@
     var simT = (S.tick - 1 + App.alpha) * DT, dsim = simT - R.lastSimT; R.simT = simT; R.lastSimT = simT;
     R.stepFx(S, dsim > 0 && dsim < 30 ? dsim : 0, live);
     // camera
+    if (App.mode === 'menu') R.cam.yaw += dt * 0.02;
     if (live && App.auto) {
       var x0 = 1e18, y0 = 1e18, x1 = -1e18, y1 = -1e18, n = 0, pass, i, u;
       for (pass = 0; pass < 2 && n < 2; pass++) {
@@ -581,14 +596,14 @@
         for (i = 0; i < S.units.length; i++) { u = S.units[i]; if (u.state > 1) continue; if (pass === 0 && S.tick - u.fireT > 400 && S.tick - u.hitT > 400) continue; n++; if (u.x < x0) x0 = u.x; if (u.x > x1) x1 = u.x; if (u.y < y0) y0 = u.y; if (u.y > y1) y1 = u.y; }
       }
       if (n) {
-        var pad = Math.max(300, (x1 - x0 + y1 - y0) * 0.12); x0 -= pad; x1 += pad; y0 -= pad; y1 += pad;
-        App.camT = R.fit(x0, y0, x1, y1, 0.1, App.mode === 'menu' ? { l: Math.min(R.W * 0.42, 520), r: 10, t: 10, b: 10 } : { l: 20, r: 20, t: 70, b: 80 });
-        var mz = App.mode === 'menu' ? 1.1 : 2.2; if (App.camT.z > mz) App.camT.z = mz;
+        var pad = Math.max(250, (x1 - x0 + y1 - y0) * 0.1); x0 -= pad; x1 += pad; y0 -= pad; y1 += pad;
+        App.camT = R.fitBox(x0, y0, x1, y1, 0.06, App.mode === 'menu' ? { l: Math.min(R.W * 0.4, 500), r: 10, t: 10, b: 10 } : { l: 20, r: 20, t: 70, b: 80 });
+        var md = App.mode === 'menu' ? 1100 : 500; if (App.camT.dist < md) App.camT.dist = md;
       }
     }
-    if (App.camT) { var k = App.mode === 'place' ? 1 : 1 - Math.pow(0.03, dt); R.cam.x += (App.camT.x - R.cam.x) * k; R.cam.y += (App.camT.y - R.cam.y) * k; R.cam.z *= Math.pow(App.camT.z / R.cam.z, k); if (App.mode === 'place') App.camT = null; }
-    var o = { topInset: App.mode === 'menu' ? 0 : 50, leftInset: App.mode === 'place' && R.W >= 860 ? 290 : App.mode === 'menu' ? Math.max(0, R.W - 260) : 0, bottomInset: App.mode === 'place' && R.W < 860 ? R.H * 0.4 : 0 };
-    if (App.mode === 'place') { o.placing = true; o.zones = [App.edit === 0 ? 2 : (App.kind === 'mp' ? 0 : 1), App.edit === 1 ? 2 : (App.kind === 'mp' ? 0 : 1)]; o.selSet = selIds(); o.overlay = overlay; }
+    if (App.camT) { if (App.mode === 'place') { R.setView(App.camT); App.camT = null; } else R.lerpView(App.camT, 1 - Math.pow(0.03, dt)); }
+    var o = { leftInset: App.mode === 'menu' ? Math.max(0, R.W - 250) : 0, bottomInset: App.mode === 'place' ? 168 : App.mode === 'battle' ? 56 : 0 };
+    if (App.mode === 'place') { o.placing = true; o.zones = [App.edit === 0 ? 2 : (App.kind === 'mp' ? 0 : 1), App.edit === 1 ? 2 : (App.kind === 'mp' ? 0 : 1)]; o.selSet = selIds(); placeOverlay(o); }
     R.draw(S, live ? App.alpha : 1, o);
     if (App.mode === 'battle') { hud(false); if (S.over && !App.shown && now - App.overAt > 2200) showResult(); }
     else if (App.mode === 'menu' && S.over && now - App.overAt > 6000) startDemo();
@@ -599,7 +614,8 @@
   /* ---------------- boot ---------------- */
   var q = new URLSearchParams(location.search);
   if (q.get('net') === 'local') Net.useLocal = true;
-  startDemo(); screen('menu');
+  if (!R.ok) { $('nogl').hidden = false; }
+  enterPlace('sandbox');                       // like TABS: you start on the battlefield with ships to place, not on a title card
   if (q.get('join')) { $('mpcode').value = q.get('join').toUpperCase().slice(0, 5); screen('mp'); $('mpjoin').click(); }
   requestAnimationFrame(frame);
 })();
