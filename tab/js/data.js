@@ -403,7 +403,7 @@
     function rnd() { r = (Math.imul(r, 1664525) + 1013904223) >>> 0; return r / 4294967296; }
     var dir = team === 0 ? 1 : -1, hd = team === 0 ? 0 : Math.PI, zw = z.x1 - z.x0, zh = z.y1 - z.y0, cy = (z.y0 + z.y1) / 2;
     var front = team === 0 ? z.x1 : z.x0;
-    var cap = maxUnits || 90;
+    var cap = maxUnits || 400;
     // count ships per group
     var plan = groups.map(function (g) {
       var d = S[g.k], n = g.n != null ? g.n : Math.floor(budget * g.sh / d.cost + 0.35);
@@ -413,6 +413,7 @@
     var tot = 0; plan.forEach(function (p) { if (p.g.n == null) { while (p.n > 0 && tot + p.n * p.d.cost > budget) p.n--; tot += p.n * p.d.cost; } });
     var cnt = 0; plan.forEach(function (p) { cnt += p.n; });
     if (cnt > cap) plan.forEach(function (p) { p.n = Math.max(p.n > 0 ? 1 : 0, Math.floor(p.n * cap / cnt)); });
+    var mod = 0; plan.forEach(function (p) { if (p.d.era === 4) mod += p.n; }); if (mod > 90) plan.forEach(function (p) { if (p.d.era === 4) p.n = Math.max(p.n > 0 ? 1 : 0, Math.floor(p.n * 90 / mod)); });
     // lateral slots per row so groups in a row sit side by side
     var rows = [[], [], []];
     plan.forEach(function (p) { if (p.n > 0) rows[p.g.row || 0].push(p); });

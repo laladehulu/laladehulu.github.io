@@ -9,7 +9,8 @@
 
   T.init();
   var cv = $('sea'), R = new T.Renderer(cv);
-  var BUDGETS = [1000, 2000, 4000, 8000, 16000, 32000], MAXU = 90;
+  var BUDGETS = [1000, 2000, 4000, 8000, 16000, 32000, 64000], MAXU = 400, MAXMOD = 90;      // old ships are limited only by budget (400 is a technical ceiling); WW2 ships by 90 a side
+  function modern(fl) { var n = 0; fl.forEach(function (e) { if (SH[e.k].era === 4) n++; }); return n; }
   var WINDS = [[-1, 'anywhere'], [0, 'N'], [45, 'NE'], [90, 'E'], [135, 'SE'], [180, 'S'], [225, 'SW'], [270, 'W'], [315, 'NW']];
   var TEAM = ['Blue', 'Red'];
   var App = {
@@ -66,7 +67,7 @@
   function validFleet(fl, t) {
     if (!Array.isArray(fl) || fl.length < 1 || fl.length > MAXU) return false;
     var s = sanitize(fl, t), er = erasFor(t);
-    if (s.length !== fl.length || JSON.stringify(s) !== JSON.stringify(fl)) return false;
+    if (s.length !== fl.length || JSON.stringify(s) !== JSON.stringify(fl) || modern(s) > MAXMOD) return false;
     if (T.fleetCost(s) > budgetFor(t)) return false;
     for (var i = 0; i < s.length; i++) if (er && er.indexOf(SH[s[i].k].era) < 0) return false;
     return true;
@@ -187,7 +188,7 @@
     if (!canEdit()) { if (!quiet) toast(App.kind === 'mp' ? 'You are marked ready. Press “Change fleet” to edit.' : 'The enemy fleet is fixed in a challenge.'); return false; }
     if (er && er.indexOf(d.era) < 0) return false;
     if (!inZone(t, wx, wy)) { if (!quiet) toast('Place ships inside the ' + TEAM[t].toLowerCase() + ' box.'); return false; }
-    if (fl.length >= MAXU) { if (!quiet) toast('A fleet can hold ' + MAXU + ' ships.'); return false; }
+    if (fl.length >= MAXU || (d.era === 4 && modern(fl) >= MAXMOD)) { if (!quiet) toast(d.era === 4 ? 'A fleet can hold ' + MAXMOD + ' Second World War ships. Older ships are limited only by budget.' : 'That is ' + MAXU + ' ships, as many as a browser can keep afloat.'); return false; }
     if (T.fleetCost(fl) + d.cost > budgetFor(t)) { if (!quiet) toast('Not enough budget for a ' + d.n.toLowerCase() + ' (' + d.cost + ').'); return false; }
     for (i = 0; i < fl.length; i++) { e = fl[i]; dx = e.x - wx; dy = e.y - wy; r = (SH[e.k].L + d.L) * 0.32 + 10; if (dx * dx + dy * dy < r * r) return false; }
     fl.push({ k: k, x: Math.round(wx), y: Math.round(wy), h: faceEnemy(t), st: d.dst, fl: 0, sq: sq });

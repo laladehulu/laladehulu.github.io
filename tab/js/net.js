@@ -12,7 +12,7 @@
 (function () {
   'use strict';
   var T = window.TAB;
-  var PREFIX = 'crossing-the-t-v4-';
+  var PREFIX = 'crossing-the-t-v5-';
   var ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   var ICE = {
     iceServers: [
