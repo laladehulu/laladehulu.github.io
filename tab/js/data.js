@@ -12,23 +12,23 @@
    * el max elevation °, rl reload s, sg dispersion mils (1σ), ty shell type, q penetration quality
    * (1 = WW2 capped AP against KC plate), h0 muzzle height m, bp black powder, br rounds per sprite. */
   T.GUNS = {
-    p9:    { n: '9-pdr long gun', cal: 107, m: 4.1, mv: 440, sph: 1, el: 9, rl: 70, sg: 9, ty: 'ball', h0: 3.5, bp: 1 },
-    p18:   { n: '18-pdr long gun', cal: 135, m: 8.2, mv: 455, sph: 1, el: 9, rl: 85, sg: 9, ty: 'ball', h0: 3.5, bp: 1 },
-    p24:   { n: '24-pdr long gun', cal: 148, m: 10.9, mv: 455, sph: 1, el: 9, rl: 95, sg: 9, ty: 'ball', h0: 3.5, bp: 1 },
-    p32:   { n: '32-pdr long gun', cal: 163, m: 14.5, mv: 485, sph: 1, el: 9, rl: 105, sg: 9, ty: 'ball', h0: 3, bp: 1 },
-    car32: { n: '32-pdr carronade', cal: 163, m: 14.5, mv: 230, sph: 1, el: 9, rl: 55, sg: 14, ty: 'ball', h0: 4, bp: 1 },
-    p68:   { n: '68-pdr smoothbore', cal: 203, m: 30.8, mv: 480, sph: 1, el: 12, rl: 60, sg: 7, ty: 'ball', h0: 4, bp: 1 },
+    p9:    { n: '9-pdr long gun', cal: 107, m: 4.1, mv: 440, sph: 1, el: 9, rl: 48, sg: 9, ty: 'ball', h0: 3.5, bp: 1 },
+    p18:   { n: '18-pdr long gun', cal: 135, m: 8.2, mv: 455, sph: 1, el: 9, rl: 58, sg: 9, ty: 'ball', h0: 3.5, bp: 1 },
+    p24:   { n: '24-pdr long gun', cal: 148, m: 10.9, mv: 455, sph: 1, el: 9, rl: 64, sg: 9, ty: 'ball', h0: 3.5, bp: 1 },
+    p32:   { n: '32-pdr long gun', cal: 163, m: 14.5, mv: 485, sph: 1, el: 9, rl: 70, sg: 9, ty: 'ball', h0: 3, bp: 1 },
+    car32: { n: '32-pdr carronade', cal: 163, m: 14.5, mv: 230, sph: 1, el: 9, rl: 40, sg: 14, ty: 'ball', h0: 4, bp: 1 },
+    p68:   { n: '68-pdr smoothbore', cal: 203, m: 30.8, mv: 480, sph: 1, el: 12, rl: 46, sg: 7, ty: 'ball', h0: 4, bp: 1 },
     mort:  { n: '13-inch sea mortar', cal: 330, m: 91, mv: 262, sph: 1, elMin: 45, el: 80, rl: 240, sg: 16, ty: 'bshell', h0: 3, bp: 1 },
-    d11:   { n: '11-inch Dahlgren', cal: 279, m: 75, mv: 380, sph: 1, el: 7, rl: 170, sg: 8, ty: 'ball', h0: 2.5, bp: 1 },
+    d11:   { n: '11-inch Dahlgren', cal: 279, m: 75, mv: 380, sph: 1, el: 7, rl: 110, sg: 8, ty: 'ball', h0: 2.5, bp: 1 },
     rbl7:  { n: '7-inch Armstrong rifle', cal: 178, m: 50, mv: 340, cd: 0.22, el: 12, rl: 70, sg: 5, ty: 'bshell', h0: 4, bp: 1 },
-    rml12: { n: '12-inch 25-ton RML', cal: 305, m: 278, mv: 400, cd: 0.21, el: 10, rl: 180, sg: 5, ty: 'ap', q: 0.45, h0: 4, bp: 1 },
+    rml12: { n: '12-inch 25-ton RML', cal: 305, m: 278, mv: 400, cd: 0.21, el: 10, rl: 120, sg: 5, ty: 'ap', q: 0.45, h0: 4, bp: 1 },
     rml64: { n: '64-pdr RML', cal: 160, m: 29, mv: 380, cd: 0.22, el: 12, rl: 60, sg: 5, ty: 'bshell', h0: 4, bp: 1 },
     h47:   { n: '47 mm Hotchkiss QF', cal: 47, m: 1.5, mv: 570, cd: 0.2, el: 15, rl: 3, sg: 4, ty: 'he', h0: 3 },
     q12:   { n: '12-pdr QF (76 mm)', cal: 76, m: 5.7, mv: 680, cd: 0.19, el: 20, rl: 4.5, sg: 3.5, ty: 'he', h0: 4 },
     q47:   { n: '4.7-inch QF', cal: 120, m: 20.4, mv: 650, cd: 0.185, el: 20, rl: 8, sg: 3.4, ty: 'sap', q: 0.6, h0: 5 },
     q6:    { n: '6-inch QF', cal: 152, m: 45.4, mv: 700, cd: 0.215, el: 15, rl: 10, sg: 3.2, ty: 'sap', q: 0.6, h0: 5 },
     b92:   { n: '9.2-inch BL', cal: 234, m: 172, mv: 820, cd: 0.205, el: 15, rl: 25, sg: 3, ty: 'ap', q: 0.8, h0: 7 },
-    b12a:  { n: '12-inch/40 (1898)', cal: 305, m: 386, mv: 735, cd: 0.215, el: 13.5, rl: 70, sg: 3, ty: 'ap', q: 0.78, h0: 7 },
+    b12a:  { n: '12-inch/40 (1898)', cal: 305, m: 386, mv: 735, cd: 0.215, el: 13.5, rl: 50, sg: 3, ty: 'ap', q: 0.78, h0: 7 },
     b12b:  { n: '12-inch/45 (1906)', cal: 305, m: 386, mv: 830, cd: 0.2, el: 15, rl: 36, sg: 2.4, ty: 'ap', q: 0.9, h0: 8 },
     b135:  { n: '13.5-inch/45', cal: 343, m: 635, mv: 760, cd: 0.175, el: 20, rl: 32, sg: 2.2, ty: 'ap', q: 0.93, h0: 9 },
     b15:   { n: '15-inch/42', cal: 381, m: 871, mv: 752, cd: 0.172, el: 20, rl: 32, sg: 2, ty: 'ap', q: 0.97, h0: 9 },
@@ -294,6 +294,7 @@
     'dd1', 'cl1', 'uboat', 'dread06', 'bc', 'sdread', 'mtb', 'dd2', 'ddj', 'sub2', 'cl2', 'tcruiser', 'ca2', 'cvl', 'bb2', 'cv', 'bbsuper'];
 
   T.MAPS = {
+    cove:  { n: 'Harbour', d: '2.4 × 1.6 km', w: 2400, h: 1600 },
     sail:  { n: 'Pistol shot', d: '6 × 4 km', w: 6000, h: 4000 },
     coast: { n: 'Squadron', d: '18 × 12 km', w: 18000, h: 12000 },
     fleet: { n: 'Fleet action', d: '40 × 26 km', w: 40000, h: 26000 },

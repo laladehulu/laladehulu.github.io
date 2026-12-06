@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600&family=IM+Fell+DW+Pica:ital@0;1&display=swap">
-<link rel="stylesheet" href="css/style.css?v=5">
+<link rel="stylesheet" href="css/style.css?v=7">
 </head>
 <body>
 <canvas id="sea" aria-label="The sea"></canvas>
@@ -113,6 +113,7 @@
     <button data-team="0" class="blue">Blue</button><button data-team="1" class="red">Red</button>
   </div>
   <div class="budget" id="tbbudget"><span class="num" id="tbleft">0</span><span class="of" id="tbof">of 0 left</span><div class="meter"><i id="tbmeter"></i></div></div>
+  <div class="seg aud" role="group" aria-label="Audio"><button data-a="sound" class="on">Sound</button><button data-a="music" class="on">Music</button></div>
   <span id="tbfoe" class="foe" hidden></span>
   <button id="tbstart" class="primary">Start battle</button>
 </header>
@@ -140,10 +141,12 @@
   <ol id="log" aria-live="polite"></ol>
   <div class="transport">
     <div class="seg" id="speeds" role="group" aria-label="Simulation speed">
-      <button data-s="0" aria-label="Pause">❚❚</button><button data-s="1">1×</button><button data-s="4">4×</button><button data-s="16">16×</button><button data-s="64">64×</button>
+      <button data-s="0" aria-label="Pause">❚❚</button><button data-s="1">1×</button><button data-s="8">8×</button><button data-s="32">32×</button><button data-s="128">128×</button>
     </div>
     <button id="autocam" class="toggle on">Follow the action</button>
+    <button id="warp" class="toggle on" title="Run four times faster while nobody is shooting">Skip the approach</button>
     <button id="bars" class="toggle on">Damage bars</button>
+    <div class="seg aud" role="group" aria-label="Audio"><button data-a="sound" class="on">Sound</button><button data-a="music" class="on">Music</button></div>
     <span id="linkstate" class="link" hidden></span>
   </div>
   <aside id="card" class="dock right" hidden></aside>
@@ -160,13 +163,14 @@
 
 <div id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/dmath.js?v=5"></script>
-<script src="js/data.js?v=5"></script>
-<script src="js/sim.js?v=5"></script>
-<script src="js/ai.js?v=5"></script>
-<script src="js/air.js?v=5"></script>
-<script src="js/gl3d.js?v=5"></script>
-<script src="js/net.js?v=5"></script>
-<script src="js/ui.js?v=5"></script>
+<script src="js/dmath.js?v=7"></script>
+<script src="js/data.js?v=7"></script>
+<script src="js/sim.js?v=7"></script>
+<script src="js/ai.js?v=7"></script>
+<script src="js/air.js?v=7"></script>
+<script src="js/gl3d.js?v=7"></script>
+<script src="js/net.js?v=7"></script>
+<script src="js/audio.js?v=7"></script>
+<script src="js/ui.js?v=7"></script>
 </body>
 </html>

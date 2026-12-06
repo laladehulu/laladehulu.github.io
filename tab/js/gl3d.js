@@ -306,7 +306,7 @@
     return m;
   };
   R.resize = function () {
-    var dpr = Math.min(2, window.devicePixelRatio || 1), w = this.cv.clientWidth, h = this.cv.clientHeight; if (!w || !h) return;
+    var dpr = Math.min(1.5, window.devicePixelRatio || 1), w = this.cv.clientWidth, h = this.cv.clientHeight; if (!w || !h) return;
     this.dpr = dpr; this.W = w; this.H = h; this.cv.width = this.hud.width = Math.round(w * dpr); this.cv.height = this.hud.height = Math.round(h * dpr);
   };
   R.reset = function () { this.fx.length = 0; this.rings.length = 0; this.lines.length = 0; this.cols.length = 0; this.wakes = {}; this.slicks.length = 0; this.lastSimT = 0; this.sel = -1; this.hover = -1; };
@@ -346,7 +346,7 @@
   R.zoomAt = function (px, py, f, dmin, dmax) { this.updateCam(); var w = this.unproject(px, py); this.cam.dist = Math.max(dmin, Math.min(dmax, this.cam.dist / f)); if (w) this.grab(w, px, py); };
   R.orbit = function (dyaw, dpitch) { var c = this.cam; c.yaw += dyaw; c.pitch = Math.max(0.2, Math.min(1.5, c.pitch + dpitch)); this.updateCam(); };
   R.shipScale = function (d, x, y) {
-    var dx = x - this.eye[0], dz = y - this.eye[2], dist = Math.sqrt(dx * dx + dz * dz + this.eye[1] * this.eye[1]), ppm = this.H / (2 * dist * Math.tan(FOV / 2)), m = (20 + 0.09 * d.L) / (d.L * ppm);
+    var dx = x - this.eye[0], dz = y - this.eye[2], dist = Math.sqrt(dx * dx + dz * dz + this.eye[1] * this.eye[1]), ppm = this.H / (2 * dist * Math.tan(FOV / 2)), m = (40 + 0.13 * d.L) / (d.L * ppm);
     return m > 1 ? m : 1;
   };
   R.pick = function (S, px, py, team) {

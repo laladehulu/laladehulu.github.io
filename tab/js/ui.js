@@ -14,12 +14,12 @@
   var TEAM = ['Blue', 'Red'];
   var App = {
     mode: 'menu', kind: 'demo', cfg: { map: 'coast', vis: 'day', wind: -1, kn: 14, budget: 4000, eras: null }, sc: null,
-    fleets: [[], []], edit: 0, me: 0, S: null, speed: 16, paused: false, acc: 0, alpha: 1, auto: true, tool: null, sel: [], dirty: false,
+    fleets: [[], []], edit: 0, me: 0, S: null, speed: 32, warp: true, paused: false, acc: 0, alpha: 1, auto: true, tool: null, sel: [], dirty: false,
     shown: false, overAt: 0, picked: -1, back: 'menu', seed: 1, hudT: 0,
     mp: { on: false, my: null, their: null, theirFleet: null, theirSalt: '', sent: false, hashes: {}, peer: {}, peerTick: 0, peerAt: 0, snapWait: false }
   };
   T.App = App;
-  var sp0 = store('ctt-speed'); if (sp0 === 1 || sp0 === 4 || sp0 === 16 || sp0 === 64) App.speed = sp0;
+  var sp0 = store('ctt-speed2'); if (sp0 === 1 || sp0 === 8 || sp0 === 32 || sp0 === 128) App.speed = sp0;
 
   /* ---------------- small UI helpers ---------------- */
   var toastT = 0;
@@ -79,13 +79,13 @@
 
   function enterPlace(kind, o) {
     o = o || {};
-    App.kind = kind; App.mode = 'place'; App.sel = []; App.tool = null; App.paused = false; App.shown = false; App.picked = -1; R.sel = -1; R.labels = true;
+    T.Audio.mood('calm'); App.kind = kind; App.mode = 'place'; App.sel = []; App.tool = null; App.paused = false; App.shown = false; App.picked = -1; R.sel = -1; R.labels = true;
     if (kind === 'sandbox' && !o.keep) {
-      var sv = store('ctt-sandbox');
+      var sv = store('ctt-sandbox2');
       if (sv && sv.cfg && T.MAPS[sv.cfg.map] && T.VIS[sv.cfg.vis]) { App.cfg = { map: sv.cfg.map, vis: sv.cfg.vis, wind: +sv.cfg.wind >= -1 ? +sv.cfg.wind : -1, kn: 14, budget: BUDGETS.indexOf(sv.cfg.budget) >= 0 ? sv.cfg.budget : 4000, eras: null }; App.fleets = [sanitize(sv.fleets && sv.fleets[0], 0), sanitize(sv.fleets && sv.fleets[1], 1)]; }
       else {                                                       // first visit: a small sea and an enemy already waiting
-        App.cfg = { map: 'sail', vis: 'day', wind: -1, kn: 14, budget: 2000, eras: null };
-        App.fleets = [[], sanitize(T.buildFleet(T.DOCTRINES.line1805.g, 1500, 1, T.MAPS.sail, 11, MAXU), 1)];
+        App.cfg = { map: 'cove', vis: 'day', wind: -1, kn: 14, budget: 2000, eras: null };
+        App.fleets = [[], sanitize(T.buildFleet(T.DOCTRINES.line1805.g, 1500, 1, T.MAPS.cove, 11, MAXU), 1)];
       }
       App.edit = 0;
     } else if (kind === 'challenge' && !o.keep) {
@@ -107,7 +107,7 @@
     opts($('doctrine'), [['', 'Load a doctrine…']].concat(Object.keys(T.DOCTRINES).filter(function (k) { var er = erasFor(App.edit); return !er || er.indexOf(T.DOCTRINES[k].era) >= 0; }).map(function (k) { return [k, T.DOCTRINES[k].n]; })), '');
   }
   function save() {
-    if (App.kind === 'sandbox') store('ctt-sandbox', { cfg: App.cfg, fleets: App.fleets });
+    if (App.kind === 'sandbox') store('ctt-sandbox2', { cfg: App.cfg, fleets: App.fleets });
     else if (App.kind === 'challenge' && App.sc) store('ctt-ch-' + App.sc.id, App.fleets[0]);
   }
 
@@ -188,12 +188,12 @@
     if (T.fleetCost(fl) + d.cost > budgetFor(t)) { if (!quiet) toast('Not enough budget for a ' + d.n.toLowerCase() + ' (' + d.cost + ').'); return false; }
     for (i = 0; i < fl.length; i++) { e = fl[i]; dx = e.x - wx; dy = e.y - wy; r = (SH[e.k].L + d.L) * 0.32 + 10; if (dx * dx + dy * dy < r * r) return false; }
     fl.push({ k: k, x: Math.round(wx), y: Math.round(wy), h: faceEnemy(t), st: d.dst, fl: 0, sq: sq });
-    changed(); return true;
+    changed(); T.Audio.ui('place'); return true;
   }
   function removeIdx(list) {
     if (!canEdit()) return;
     var fl = App.fleets[App.edit], set = {}; list.forEach(function (i) { set[i] = 1; });
-    App.fleets[App.edit] = fl.filter(function (e, i) { return !set[i]; }); App.sel = []; changed(); refreshOrders(); chrome();
+    App.fleets[App.edit] = fl.filter(function (e, i) { return !set[i]; }); App.sel = []; changed(); refreshOrders(); chrome(); T.Audio.ui('remove');
   }
   function pickEntry(px, py) {
     if (App.dirty) rebuild();
@@ -230,11 +230,11 @@
     R.reset(); R.labels = $('bars').classList.contains('on'); R.cam.yaw = 0; R.cam.pitch = 0.74; screen(null); chrome(); $('log').innerHTML = ''; $('card').hidden = true;
     $('hname0').textContent = App.kind === 'mp' ? (App.me === 0 ? 'You' : 'Opponent') : 'Blue'; $('hname1').textContent = App.kind === 'mp' ? (App.me === 1 ? 'You' : 'Opponent') : 'Red';
     $('hquit').textContent = App.kind === 'mp' ? 'Leave match' : 'Back to fleets';
-    setSpeed(App.speed, false, true); $('autocam').classList.add('on'); fitAll(true); hud(true);
+    setSpeed(App.speed, false, true); $('autocam').classList.add('on'); fitAll(true); hud(true); T.Audio.mood('war'); T.Audio.ui('start');
     $('linkstate').hidden = App.kind !== 'mp';
   }
   function setSpeed(v, paused, silent) {
-    if (v > 0) { App.speed = v; store('ctt-speed', v); }
+    if (v > 0) { App.speed = v; store('ctt-speed2', v); }
     App.paused = !!paused;
     Array.prototype.forEach.call($('speeds').children, function (b) { var s = +b.dataset.s; b.classList.toggle('on', App.paused ? s === 0 : s === App.speed); });
     if (!silent && App.kind === 'mp' && App.mode === 'battle') Net.send({ t: 'speed', v: App.speed, p: App.paused });
@@ -288,7 +288,7 @@
     $('ragain').textContent = mp ? 'Rematch' : 'Edit fleets'; $('rrerun').hidden = mp;
     var nx = $('rnext'); nx.hidden = true;
     if (App.kind === 'challenge' && w === 0) { var done = store('ctt-done') || {}; done[App.sc.id] = 1; store('ctt-done', done); var i = T.SCENARIOS.indexOf(App.sc); if (T.SCENARIOS[i + 1]) nx.hidden = false; }
-    screen('result');
+    screen('result'); T.Audio.mood('calm'); T.Audio.ui(w < 0 ? 'lose' : (mp ? w === App.me : w === 0) ? 'win' : 'lose');
   }
   function leaveBattle(toPlace) {
     if (App.kind === 'mp' && !toPlace) { Net.send({ t: 'left' }); Net.close(); App.mp.on = false; }
@@ -378,7 +378,7 @@
       else if ((e.key === 'Delete' || e.key === 'Backspace') && App.sel.length) { removeIdx(App.sel.slice()); e.preventDefault(); }
     } else if (App.mode === 'battle' && $('result').hidden) {
       if (e.key === ' ') { setSpeed(0, !App.paused); e.preventDefault(); }
-      else if (e.key >= '1' && e.key <= '4') setSpeed([1, 4, 16, 64][+e.key - 1], false);
+      else if (e.key >= '1' && e.key <= '4') setSpeed([1, 8, 32, 128][+e.key - 1], false);
     }
   });
 
@@ -438,14 +438,18 @@
     save(); begin((Math.random() * 2147483647) | 0);
   });
   $('speeds').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; var s = +b.dataset.s; if (s === 0) setSpeed(0, !App.paused); else setSpeed(s, false); });
+  function syncAudio() { Array.prototype.forEach.call(document.querySelectorAll('.aud button'), function (b) { b.classList.toggle('on', !!T.Audio[b.dataset.a]); }); }
+  document.addEventListener('click', function (e) { var b = e.target.closest('.aud button'); if (!b) return; T.Audio.set(b.dataset.a, !T.Audio[b.dataset.a]); syncAudio(); });
+  syncAudio();
   $('autocam').addEventListener('click', function () { App.auto = !App.auto; this.classList.toggle('on', App.auto); });
+  $('warp').addEventListener('click', function () { App.warp = !App.warp; this.classList.toggle('on', App.warp); });
   $('bars').addEventListener('click', function () { R.labels = !R.labels; this.classList.toggle('on', R.labels); });
   $('hquit').addEventListener('click', function () { leaveBattle(App.kind !== 'mp'); });
   $('ragain').addEventListener('click', function () { if (App.kind === 'mp') { Net.send({ t: 'again' }); } enterPlace(App.kind, { keep: true }); });
   $('rrerun').addEventListener('click', function () { begin((Math.random() * 2147483647) | 0); });
   $('rnext').addEventListener('click', function () { enterPlace('challenge', { sc: T.SCENARIOS[T.SCENARIOS.indexOf(App.sc) + 1] }); });
   $('rmenu').addEventListener('click', function () { if (App.kind === 'mp') { Net.send({ t: 'left' }); Net.close(); App.mp.on = false; } screen('menu'); startDemo(); });
-  opts($('smap'), Object.keys(T.MAPS).map(function (k) { return [k, T.MAPS[k].n + ' (' + T.MAPS[k].d + ')']; }), 'coast');
+  opts($('smap'), Object.keys(T.MAPS).map(function (k) { return [k, T.MAPS[k].n + ' (' + T.MAPS[k].d + ')']; }), 'cove');
   opts($('sbudget'), BUDGETS.map(function (b) { return [b, fmt(b)]; }), 4000);
   opts($('svis'), Object.keys(T.VIS).map(function (k) { return [k, T.VIS[k].n]; }), 'day');
   opts($('swind'), WINDS, -1);
@@ -530,7 +534,7 @@
       case 'snap':
         if (Net.role !== 'guest' || App.mode !== 'battle') break;
         try { App.S = T.restore(m.data); mp.hashes = {}; mp.peer = {}; mp.snapWait = false; R.wakes = {}; R.lastSimT = 0; toast('Resynchronised with the host.'); } catch (x) { toast('Could not resynchronise.'); } break;
-      case 'speed': if (App.mode === 'battle') setSpeed(m.v === 1 || m.v === 4 || m.v === 16 || m.v === 64 ? m.v : App.speed, !!m.p, true); break;
+      case 'speed': if (App.mode === 'battle') setSpeed(m.v === 1 || m.v === 8 || m.v === 32 || m.v === 128 ? m.v : App.speed, !!m.p, true); break;
       case 'again': if (App.kind === 'mp' && App.mode !== 'place') { enterPlace('mp', { keep: true }); toast('Back to the yard for a rematch.'); } else if (App.kind === 'mp') { mp.my = null; mp.their = null; mp.sent = false; mp.theirFleet = null; refreshTop(); } break;
       case 'left': toast('Your opponent left the match.', 5000); break;
     }
@@ -570,15 +574,19 @@
     var S = App.S; if (!S || !R.W) return;
     var live = App.mode === 'battle' || App.mode === 'menu';
     if (live && !App.paused) {
-      var sp = App.mode === 'menu' ? 8 : App.shown ? Math.min(App.speed, 4) : App.speed;
+      var sp = App.mode === 'menu' ? 16 : App.shown ? Math.min(App.speed, 8) : App.speed;
+      if (App.warp && App.mode === 'battle' && App.kind !== 'mp' && !App.shown && !S.proj.length && !S.torps.length) {      // nobody shooting: run the approach four times faster
+        var busy = false, qi; for (qi = 0; qi < S.units.length; qi++) if (S.tick - S.units[qi].fireT < 200 || S.tick - S.units[qi].hitT < 200) { busy = true; break; }
+        if (!busy) sp *= 4;
+      }
       App.acc += dt * sp;
       if (App.kind === 'mp' && App.mode === 'battle' && mp.peerTick) {           // keep pace with the other machine after a stall
         var lead = mp.peerTick + (now - mp.peerAt) / 1000 * sp * 10 * (Net.connected() ? 1 : 0) - S.tick;
         if (lead > 40) App.acc += Math.min(lead, 400) * DT * 0.25;
       }
       var t0 = performance.now();
-      while (App.acc >= DT && performance.now() - t0 < 12) {
-        T.step(S); R.consume(S); logEvents(S); S.ev.length = 0; App.acc -= DT;
+      while (App.acc >= DT && performance.now() - t0 < 13) {
+        T.step(S); R.consume(S); logEvents(S); if (App.mode === 'battle') T.Audio.events(S, R); S.ev.length = 0; App.acc -= DT;
         if (App.kind === 'mp' && App.mode === 'battle') { mpTick(S); S = App.S; }
         if (S.over && !App.overAt) App.overAt = now;
       }
@@ -598,7 +606,7 @@
       if (n) {
         var pad = Math.max(250, (x1 - x0 + y1 - y0) * 0.1); x0 -= pad; x1 += pad; y0 -= pad; y1 += pad;
         App.camT = R.fitBox(x0, y0, x1, y1, 0.06, App.mode === 'menu' ? { l: Math.min(R.W * 0.4, 500), r: 10, t: 10, b: 10 } : { l: 20, r: 20, t: 70, b: 80 });
-        var md = App.mode === 'menu' ? 1100 : 500; if (App.camT.dist < md) App.camT.dist = md;
+        var md = App.mode === 'menu' ? 900 : 380; if (App.camT.dist < md) App.camT.dist = md;
       }
     }
     if (App.camT) { if (App.mode === 'place') { R.setView(App.camT); App.camT = null; } else R.lerpView(App.camT, 1 - Math.pow(0.03, dt)); }

@@ -68,7 +68,7 @@
   T.lookup = lookup;
 
   /* ============================== one-time derived data ======================================= */
-  var DMGK = { ball: 0.45, bshell: 1.1, he: 2.2, sap: 1.9, ap: 1.7, bomb: 3.5 };
+  var DMGK = { ball: 1.2, bshell: 2.8, he: 5.2, sap: 4.6, ap: 4.2, bomb: 8 };
   var FIREK = { ball: 0.012, bshell: 0.33, he: 0.2, sap: 0.12, ap: 0.08, bomb: 0.55 };
   function initGun(g) {
     var A = PI * (g.cal / 2000) * (g.cal / 2000);
@@ -759,7 +759,7 @@
     if (u.flood >= 1) { kill(S, u, 'founder'); return; }
     if (u.hp <= 0) { kill(S, u, u.fire > 0.5 ? 'burnt' : 'sunk'); return; }
     if (u.state === 0 && d.strike && !d.fireship && u.grap < 0) {
-      if (u.crew < 0.38 || u.hp < d.hpMax * 0.14 || (u.prop < 0.12 && u.hp < d.hpMax * 0.5)) strike(S, u);
+      if (u.crew < 0.5 || u.hp < d.hpMax * 0.25 || (u.prop < 0.15 && u.hp < d.hpMax * 0.6)) strike(S, u);
     }
     if (u.state === 0 && u.crew < 0.05) strike(S, u);
   }
