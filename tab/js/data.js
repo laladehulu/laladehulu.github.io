@@ -52,7 +52,7 @@
     t21b: { n: '21-inch (1940)', spd: 38, rng: 9000, wh: 370, wake: 1500, dud: 0.1 },
     t93: { n: '61 cm oxygen torpedo', spd: 42, rng: 22000, wh: 490, wake: 350, dud: 0.06 },
     tmtb: { n: '21-inch boat torpedo', spd: 40, rng: 5000, wh: 270, wake: 1300, dud: 0.12 },
-    tsub: { n: '53 cm electric', spd: 30, rng: 5000, wh: 280, wake: 300, dud: 0.1 },
+    tsub: { n: '53 cm electric', spd: 30, rng: 7500, wh: 280, wake: 300, dud: 0.1 },
     tair: { n: 'aerial torpedo', spd: 37, rng: 2200, wh: 205, wake: 1200, dud: 0.12 },
     spar: { n: 'spar torpedo', spd: 0, rng: 0, wh: 28, wake: 0, dud: 0.15 }
   };
@@ -220,8 +220,8 @@
     d: 'Eight 15-inch guns behind 13 inches of belt, oil-fired. The fast wing of the battle fleet.' });
   ship('uboat', { n: 'Submarine', sub1: '1915', era: 3, yr: 1915, cat: 'sub', cost: 270, L: 65, B: 6.2, H: 1.2, T: 3.7, disp: 700, v: 16, prop: 'diesel',
     R: 170, acc: 30, rud: 3, belt: 0, deck: 0, crew: 35, sub: 1.3, eng: 1200, st: ['ambush', 'charge', 'hold'], dst: 'ambush',
-    subm: { vs: 8, per: 700, ga: 12 }, mounts: [gun('g88', 0.14, 0, 150, 's')],
-    tt: { t: 't21a', n: 2, salvos: 3, rl: 420, mode: 'bow', ga: 12 }, sh: { t: 'sub', hull: '#474c52' },
+    subm: { vs: 11, per: 700, ga: 14 }, mounts: [gun('g88', 0.14, 0, 150, 's')],
+    tt: { t: 't21a', n: 2, salvos: 5, rl: 120, mode: 'bow', ga: 14 }, sh: { t: 'sub', hull: '#474c52' },
     d: 'Invisible until the tracks appear. Slow under water, helpless once a destroyer is overhead.' });
 
   // Second World War
@@ -286,8 +286,8 @@
     d: 'Forty-two aircraft. Sinks ships it never sees, and burns like a tanker if caught with a full deck.' });
   ship('sub2', { n: 'Fleet submarine', sub1: '1942', era: 4, yr: 1942, cat: 'sub', cost: 500, L: 95, B: 8.3, H: 1.5, T: 5.2, disp: 1550, v: 20, prop: 'diesel',
     R: 200, acc: 34, rud: 3.5, belt: 0, deck: 0, crew: 60, sub: 1.2, eng: 2500, fc: 4, st: ['ambush', 'charge', 'hold'], dst: 'ambush',
-    subm: { vs: 8.5, per: 600, ga: 70 }, mounts: [gun('g88', -0.12, 180, 150, 's')],
-    tt: { t: 'tsub', n: 6, salvos: 3, rl: 600, mode: 'bow', ga: 70 }, sh: { t: 'sub', hull: '#4d5359' },
+    subm: { vs: 12, per: 600, ga: 70 }, mounts: [gun('g88', -0.12, 180, 150, 's')],
+    tt: { t: 'tsub', n: 6, salvos: 4, rl: 150, mode: 'bow', ga: 70 }, sh: { t: 'sub', hull: '#4d5359' },
     d: 'Six bow tubes with gyro-angled, wakeless torpedoes. Patient.' });
   T.SHIPS = S;
   T.ROSTER = ['sloop', 'frigate', 'sol74', 'sol100', 'fireship', 'bomb', 'sparboat', 'monitor', 'ram', 'ironclad', 'tb', 'tbd', 'pcruiser', 'acruiser', 'predread',

@@ -333,7 +333,7 @@
     u.fireT = S.tick;
     S.stats[u.team].shots += n;
     if (fc.pend < 0) fc.pend = S.tick + Math.floor(tof * 10) + 15;
-    S.ev.push(['f', mx, my, brg, g.cal, g.bp ? 1 : 0, n, md.bat ? d.L : 0, u.h]);
+    S.ev.push(['f', mx, my, brg, g.cal, g.bp ? 1 : 0, n, md.bat ? d.L : 0, u.h, u.id]);
     if (g.bp) addSmoke(S, mx, my, 0.022 * n * (g.cal / 150) * (62 / S.smk.c) * (62 / S.smk.c));
   }
 
@@ -428,7 +428,7 @@
         if (d.prop === 'coal' && rnd(S) < 0.1) u.prop = clamp(u.prop - 0.04, 0.3, 1);
       }
       u.crew = clamp(u.crew - dmg / d.hpMax * 0.12, 0, 1);
-      S.ev.push(['h', p.x, p.y, g.cal, 0]);
+      S.ev.push(['h', p.x, p.y, g.cal, 0, u.id]);
       if (u.hp <= 0) kill(S, u, 'sunk');
       return;
     }
@@ -450,7 +450,7 @@
       if (lx < -d.L * 0.4 && rnd(S) < 0.1 && d.prop !== 'sail') { u.rud = rnd(S) < 0.5 ? 1 : -1; u.rudT = rnd(S) < 0.3 ? 0 : S.tick + 600 + Math.floor(rnd(S) * 1800); }
       if (d.magX.length && g.cal >= 150 && g.ty !== 'he') {
         for (i = 0; i < d.magX.length; i++) if ((r = lx - d.magX[i], (r < 0 ? -r : r)) < d.L * 0.06) {
-          if (rnd(S) < 0.03 * (d.mag || 1)) { S.ev.push(['h', p.x, p.y, g.cal, 1]); explode(S, u); return; } break;
+          if (rnd(S) < 0.07 * (d.mag || 1)) { S.ev.push(['h', p.x, p.y, g.cal, 1, u.id]); explode(S, u); return; } break;
         }
       }
       if (d.air && u.air && g.ty === 'bomb') T.deckHit(S, u, d, dmg);
@@ -476,7 +476,7 @@
         else if (md.bat) u.m[best].a -= 1; else u.m[best].a = 0;
       }
     }
-    S.ev.push(['h', p.x, p.y, g.cal, through ? 1 : 0]);
+    S.ev.push(['h', p.x, p.y, g.cal, through ? 1 : 0, u.id]);
     if (u.hp <= 0) kill(S, u, 'sunk');
   }
 
@@ -746,7 +746,7 @@
       u.fire += u.fire * (wood ? 0.013 : 0.004) * (d.air ? 2.5 : 1);
       u.fire -= (wood ? 0.0055 : 0.0075) * (u.state === 0 ? u.crew : 0.05) * (d.fireship ? 0 : 1);
       if (u.fire > 1) u.fire = 1; if (u.fire < 0) u.fire = 0;
-      if (u.fire > 0.85 && rnd(S) < (wood ? 0.006 : d.magX.length ? 0.0012 * (d.mag || 1) : 0)) { explode(S, u); return; }
+      if (u.fire > 0.7 && rnd(S) < (wood ? 0.02 : d.magX.length ? 0.004 * (d.mag || 1) : 0)) { explode(S, u); return; }
       if (d.fireship && u.lit && u.fire > 0.95 && rnd(S) < 0.01) { explode(S, u); return; }
       if (u.fire > 0.05) S.lastDmg = S.tick;
     }
@@ -793,7 +793,8 @@
     if (a <= 0 || b <= 0) { S.over = true; S.winner = a > 0 ? 0 : b > 0 ? 1 : -1; S.overT = S.tick; S.why = 'destroyed'; return; }
     // "quiet": ten minutes with nothing hit, nothing in the air and nothing in the water
     if (S.proj.length || S.torps.length || T.armedAloft(S)) S.lastDmg = S.tick;
-    var quiet = S.tick - S.lastDmg > 6000 && S.tick > 9000;
+    var lurk = 0, li, lu; for (li = 0; li < S.units.length; li++) { lu = S.units[li]; if (lu.state === 0 && lu.dep > 0 && lu.tn > 0) { lurk = 1; break; } }
+    var quiet = S.tick - S.lastDmg > (lurk ? 18000 : 6000) && S.tick > 9000;       // a submerged boat still stalking keeps the battle open
     if (S.tick >= S.maxTick || quiet) {
       var fa = fleetLeft(S, 0) / (S.total[0] || 1), fb = fleetLeft(S, 1) / (S.total[1] || 1);
       S.over = true; S.overT = S.tick; S.why = quiet ? 'quiet' : 'time';

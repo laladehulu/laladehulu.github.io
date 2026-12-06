@@ -191,34 +191,32 @@
   }
 
   function subStance(S, u, d, nav) {
-    var t = u.ttgt >= 0 ? S.units[u.ttgt] : nav, tp = TP[d.tt.t], i, o, od, dx, dy, dist, hunter = null, hd = 1e18, near = 1e18;
+    var t = u.ttgt >= 0 ? S.units[u.ttgt] : nav, tp = TP[d.tt.t], i, o, od, dx, dy, dist, hunter = null, hd = 1e18, near = 1e18, reach = 0;
     for (i = 0; i < S.units.length; i++) {
       o = S.units[i]; if (o.team === u.team || o.state !== 0) continue; od = SH[o.k];
-      dx = o.x - u.x; dy = o.y - u.y; dist = dx * dx + dy * dy; if (dist < near) near = dist;
+      dx = o.x - u.x; dy = o.y - u.y; dist = dx * dx + dy * dy; if (dist < near) { near = dist; reach = od.reach; }
       if (od.dc && dist < hd) { hd = dist; hunter = o; }
     }
     near = sqrt(near); hd = sqrt(hd);
-    var diveAt = S.night ? 2500 : Math.min(15000, S.vis * 0.55);
+    var diveAt = S.tick - u.hitT < 600 ? 1e9 : S.night ? 2500 : clamp(reach * 0.5, 4500, 11000);      // run in on the surface, dive before their guns can reach (or at once if shot at)
     if (u.tn <= 0 && u.tcd > 5000) {                                   // out of torpedoes
-      var weak = nav && (SH[nav.k].cat === 'tb' || SH[nav.k].cat === 'aux' || SH[nav.k].era === 0) && !hunter;
-      if (weak) { u.depCmd = 0; return false; }
-      u.depCmd = near < diveAt ? 1 : 0;
-      if (nav) { u.dh = wrap(atan2(nav.y - u.y, nav.x - u.x) + PI); u.thr = 0.5; }
-      return true;
+      if (u.det > S.tick && hunter && hd < 2500) { u.depCmd = 2; u.dh = wrap(atan2(hunter.y - u.y, hunter.x - u.x) + PI); u.thr = 0.6; return true; }
+      u.depCmd = 0; return false;                                      // nothing left in the tubes: surface and fight it out with the deck gun
     }
-    if (u.det > S.tick && hunter && hd < 2600) {                       // being hunted: go deep, turn away, creep
+    if (u.det > S.tick && hunter && hd < 700 && !(u.tn > 0 && u.tcd <= 0)) {     // escort right on top and nothing in the tubes: go deep and turn away
       u.depCmd = 2; u.dh = wrap(atan2(hunter.y - u.y, hunter.x - u.x) + PI + (u.id & 1 ? 0.9 : -0.9)); u.thr = 0.45; return true;
     }
     u.depCmd = near < diveAt ? 1 : 0;
     if (!t) { u.thr = 0.3; return true; }
     dx = t.x - u.x; dy = t.y - u.y; dist = sqrt(dx * dx + dy * dy);
-    var r = u.dep < 2 ? tryLaunch(S, u, d, t, Math.min(tp.rng * 0.5, 2600)) : 0;
-    if (r === 2) { u.thr = 0.5; return true; }
+    if (hunter && hd < 2500 && u.tn > 0 && u.tcd <= 0) t = hunter;        // a destroyer coming for us is the first target
+    var r = u.dep < 2 ? tryLaunch(S, u, d, t, tp.rng * 0.75) : 0;
+    if (r === 2) { u.thr = 1; return true; }
     if (r === 1 || r === 3) { u.dh = T.TSOL().brg; u.thr = 0.6; return true; }
     // steer for where the target will be when we get there
     var sp = u.dep > 0 ? d.subm.vs * KN * 0.8 : d.vms, lead = clamp(dist / (sp + t.v + 1), 0, 900);
     u.dh = atan2(t.y + t.shh * t.v * lead - u.y, t.x + t.ch * t.v * lead - u.x);
-    u.thr = u.dep > 0 ? (dist > 3000 ? 0.85 : 0.6) : 1;
+    u.thr = 1;
     return true;
   }
 

@@ -228,12 +228,12 @@
 
   /* ---------------- battle ---------------- */
   function begin(seed) {
-    App.seed = seed | 0; App.S = T.newBattle(battleCfg(seed)); App.mode = 'battle'; App.acc = 0; App.alpha = 1; App.paused = false; App.shown = false; App.overAt = 0; App.auto = true; App.picked = -1;
+    App.seed = seed | 0; App.S = T.newBattle(battleCfg(seed)); App.mode = 'battle'; App.acc = 0; App.alpha = 1; App.paused = false; App.shown = false; App.overAt = 0; App.auto = false; App.camT = null; App.picked = -1;
     App.mp.hashes = {}; App.mp.peer = {}; App.mp.peerTick = 0; App.mp.snapWait = false;
     R.reset(); R.labels = $('bars').classList.contains('on'); R.cam.yaw = 0; R.cam.pitch = 0.74; screen(null); chrome(); $('log').innerHTML = ''; $('card').hidden = true;
     $('hname0').textContent = App.kind === 'mp' ? (App.me === 0 ? 'You' : 'Opponent') : 'Blue'; $('hname1').textContent = App.kind === 'mp' ? (App.me === 1 ? 'You' : 'Opponent') : 'Red';
     $('hquit').textContent = App.kind === 'mp' ? 'Leave match' : 'Back to fleets';
-    setSpeed(App.speed, false, true); $('autocam').classList.add('on'); fitAll(true); hud(true); T.Audio.mood('war'); T.Audio.ui('start');
+    setSpeed(App.speed, false, true); $('autocam').classList.remove('on'); fitAll(true); App.camT = null; hud(true); T.Audio.mood('war'); T.Audio.ui('start');
     $('linkstate').hidden = App.kind !== 'mp';
   }
   function setSpeed(v, paused, silent) {
@@ -611,7 +611,7 @@
     var S = App.S; if (!S || !R.W) return;
     var live = App.mode === 'battle' || App.mode === 'menu';
     if (live && !App.paused) {
-      var sp = App.mode === 'menu' ? 16 : App.shown ? Math.min(App.speed, 8) : App.speed;
+      var sp = App.mode === 'menu' ? 16 : App.speed;
       if (App.warp && App.mode === 'battle' && App.kind !== 'mp' && !App.shown && !S.proj.length && !S.torps.length) {      // nobody shooting: run the approach four times faster
         var busy = false, qi; for (qi = 0; qi < S.units.length; qi++) if (S.tick - S.units[qi].fireT < 200 || S.tick - S.units[qi].hitT < 200) { busy = true; break; }
         if (!busy) sp *= 4;
@@ -631,7 +631,7 @@
       App.alpha = M.clamp(App.acc / DT, 0, 1);
     }
     var simT = (S.tick - 1 + App.alpha) * DT, dsim = simT - R.lastSimT; R.simT = simT; R.lastSimT = simT;
-    R.stepFx(S, dsim > 0 && dsim < 30 ? dsim : 0, live);
+    R.rdt = dt; R.stepFx(S, dsim > 0 && dsim < 30 ? dsim : 0, live);
     // camera
     if (App.mode === 'menu') R.cam.yaw += dt * 0.02;
     if (live && App.auto) {
@@ -655,6 +655,13 @@
   }
 
   App.R = R; App.api = { place: enterPlace, begin: begin, fit: fitAll, refresh: function () { changed(); refreshOrders(); chrome(); } };
+
+  /* ---------------- do not lose the game to a stray swipe ---------------- */
+  // sideways trackpad swipes outside a scrolling list would otherwise mean "back" in most browsers
+  document.addEventListener('wheel', function (e) { if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && !e.target.closest('#roster, #tabs, .panel, .dock.right')) e.preventDefault(); }, { passive: false });
+  // and if a back gesture or the back button gets through anyway, stay on the page
+  try { history.pushState({ ctt: 1 }, '', location.href); window.addEventListener('popstate', function () { history.pushState({ ctt: 1 }, '', location.href); toast('Use the Menu button to leave; going back is switched off so a swipe cannot end your game.', 3500); }); } catch (e) { /* history not available */ }
+  window.addEventListener('beforeunload', function (e) { if (App.mode === 'battle' || App.kind === 'mp') { e.preventDefault(); e.returnValue = ''; } });
 
   /* ---------------- boot ---------------- */
   var q = new URLSearchParams(location.search);

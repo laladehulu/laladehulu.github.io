@@ -250,7 +250,7 @@
 
   /* ---------- shaders ---------- */
   var VS_M = '#version 300 es\nlayout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(location=2) in vec4 aCol;\nuniform mat4 uVP, uM; uniform vec3 uTeam; out vec3 vCol; out vec3 vNor; out vec3 vW;\nvoid main(){ vec4 w = uM*vec4(aPos,1.); vW = w.xyz; vNor = mat3(uM)*aNor; vCol = mix(aCol.rgb, uTeam, aCol.a); gl_Position = uVP*w; }';
-  var FS_M = '#version 300 es\nprecision highp float; in vec3 vCol; in vec3 vNor; in vec3 vW; uniform vec3 uLight, uFog, uEye; uniform vec4 uFlat; uniform float uMode, uAlpha, uClip, uFogD; out vec4 o;\nvoid main(){ if (uMode > 0.5) { o = uFlat; return; } if (vW.y < uClip) discard; vec3 n = normalize(vNor); if (!gl_FrontFacing) n = -n;\n float d = max(dot(n, uLight), 0.); vec3 c = vCol * (0.5 + 0.2*(0.5+0.5*n.y) + 0.5*d); float f = clamp(length(vW-uEye)/uFogD, 0., 1.); f *= f; o = vec4(mix(c, uFog, f*0.9), uAlpha); }';
+  var FS_M = '#version 300 es\nprecision highp float; in vec3 vCol; in vec3 vNor; in vec3 vW; uniform vec3 uLight, uFog, uEye; uniform vec4 uFlat; uniform float uMode, uAlpha, uClip, uFogD, uFlash; out vec4 o;\nvoid main(){ if (uMode > 0.5) { o = uFlat; return; } if (vW.y < uClip) discard; vec3 n = normalize(vNor); if (!gl_FrontFacing) n = -n;\n float d = max(dot(n, uLight), 0.); vec3 c = vCol * (0.5 + 0.2*(0.5+0.5*n.y) + 0.5*d) + uFlash; float f = clamp(length(vW-uEye)/uFogD, 0., 1.); f *= f; o = vec4(mix(c, uFog, f*0.9), uAlpha); }';
   var VS_S = '#version 300 es\nlayout(location=0) in vec3 aPos; uniform mat4 uVP; out vec3 vW; void main(){ vW = aPos; gl_Position = uVP*vec4(aPos,1.); }';
   var FS_S = '#version 300 es\nprecision highp float; in vec3 vW; out vec4 o; uniform vec3 uEye, uFog; uniform float uFogD, uTime, uGrid, uSc; uniform vec2 uMap;\n' +
     'float hash(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p+45.32); return fract(p.x*p.y); }\n' +
@@ -269,14 +269,14 @@
     this.cv = canvas; this.W = 0; this.H = 0; this.dpr = 1; this.ok = false;
     var gl = this.gl = canvas.getContext('webgl2', { antialias: true, stencil: true, alpha: false, powerPreference: 'high-performance' });
     this.cam = { tx: 3000, ty: 2000, dist: 9000, yaw: 0, pitch: 0.72 };
-    this.fx = []; this.rings = []; this.lines = []; this.cols = []; this.wakes = {}; this.slicks = []; this.simT = 0; this.lastSimT = 0; this.labels = true; this.sel = -1; this.hover = -1; this.shake = 0;
+    this.fx = []; this.sh = []; this.vis = {}; this.rdt = 0.016; this.rings = []; this.lines = []; this.cols = []; this.wakes = {}; this.slicks = []; this.simT = 0; this.lastSimT = 0; this.labels = true; this.sel = -1; this.hover = -1;
     this.models = {}; this.planes = {}; this.scn = {}; this.tex = {}; this.V = m4(); this.P = m4(); this.VP = m4(); this.IVP = m4(); this.eye = [0, 0, 0]; this.M = m4(); this.M2 = m4(); this.M3 = m4(); this.SHM = m4();
     this.light = [0.42, 0.78, 0.46]; var ll = Math.hypot(this.light[0], this.light[1], this.light[2]); this.light = this.light.map(function (v) { return v / ll; });
     this.fog = [0.80, 0.89, 0.93];
     this.hud = document.createElement('canvas'); this.hud.id = 'hud2d'; canvas.parentNode.insertBefore(this.hud, canvas.nextSibling); this.hc = this.hud.getContext('2d');
     if (!gl) return;
     this.ok = true;
-    this.pM = this.prog(VS_M, FS_M, ['uVP', 'uM', 'uTeam', 'uLight', 'uFog', 'uEye', 'uFlat', 'uMode', 'uAlpha', 'uClip', 'uFogD']);
+    this.pM = this.prog(VS_M, FS_M, ['uVP', 'uM', 'uTeam', 'uLight', 'uFog', 'uEye', 'uFlat', 'uMode', 'uAlpha', 'uClip', 'uFogD', 'uFlash']);
     this.pS = this.prog(VS_S, FS_S, ['uVP', 'uEye', 'uFog', 'uFogD', 'uTime', 'uGrid', 'uSc', 'uMap']);
     this.pD = this.prog(VS_D, FS_D, ['uVP']); this.pT = this.prog(VS_T, FS_T, ['uVP', 'uTex', 'uAlpha']);
     this.seaBuf = gl.createBuffer(); this.seaVao = gl.createVertexArray(); gl.bindVertexArray(this.seaVao); gl.bindBuffer(gl.ARRAY_BUFFER, this.seaBuf); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 12, 0);
@@ -309,7 +309,7 @@
     var dpr = Math.min(1.5, window.devicePixelRatio || 1), w = this.cv.clientWidth, h = this.cv.clientHeight; if (!w || !h) return;
     this.dpr = dpr; this.W = w; this.H = h; this.cv.width = this.hud.width = Math.round(w * dpr); this.cv.height = this.hud.height = Math.round(h * dpr);
   };
-  R.reset = function () { this.fx.length = 0; this.rings.length = 0; this.lines.length = 0; this.cols.length = 0; this.wakes = {}; this.slicks.length = 0; this.lastSimT = 0; this.sel = -1; this.hover = -1; };
+  R.reset = function () { this.sh.length = 0; this.vis = {}; this.fx.length = 0; this.rings.length = 0; this.lines.length = 0; this.cols.length = 0; this.wakes = {}; this.slicks.length = 0; this.lastSimT = 0; this.sel = -1; this.hover = -1; };
 
   /* ---------- camera ---------- */
   R.updateCam = function () {
@@ -364,26 +364,40 @@
   /* ---------- effects ---------- */
   var PCOL = { smokeW: [0.94, 0.95, 0.94], smokeG: [0.6, 0.61, 0.63], smokeD: [0.14, 0.14, 0.15], fire: [1, 0.6, 0.16], flash: [1, 0.92, 0.55], foam: [1, 1, 1], flak: [0.13, 0.13, 0.14] };
   R.puff = function (sp, x, y, z, vx, vy, vz, life, s0, s1, a, m) { if (this.fx.length > 2400) this.fx.splice(0, 200); this.fx.push({ sp: sp, x: x, y: y, z: z, vx: vx, vy: vy, vz: vz, t: 0, life: life, s0: s0, s1: s1, a: a, m: m || 2, add: sp === 'fire' || sp === 'flash' }); };
+  R.v = function (id) { return this.vis[id] || (this.vis[id] = { r: 0, rv: 0, fl: 0, m: -1 }); };
+  /* wreckage: flat shards thrown on a ballistic arc */
+  R.debris = function (x, y, z, n, col, speed, size) {
+    var i, a, sp; if (this.sh.length > 700) return;
+    for (i = 0; i < n; i++) { a = Math.random() * TAU; sp = speed * (0.3 + Math.random());
+      this.sh.push({ x: x, y: y, z: z, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: speed * (0.6 + Math.random() * 1.3), a: Math.random() * TAU, w: rr(-9, 9), s: size * (0.5 + Math.random()), c: col[(Math.random() * col.length) | 0], t: 0 }); }
+  };
+  var WOODC = [[0.42, 0.29, 0.18], [0.62, 0.45, 0.27], [0.85, 0.72, 0.5], [0.96, 0.94, 0.85]], STEELC = [[0.45, 0.49, 0.53], [0.62, 0.66, 0.7], [0.25, 0.27, 0.3], [0.7, 0.25, 0.2]];
   R.consume = function (S) {
-    var ev = S.ev, i, e, n, k, wx = S.wind.x * S.wind.s, wy = S.wind.y * S.wind.s, budget = 400, q;
+    var ev = S.ev, i, e, n, k, uu, dd, vv, wx = S.wind.x * S.wind.s, wy = S.wind.y * S.wind.s, budget = 400, q;
     for (i = 0; i < ev.length && budget > 0; i++) {
       e = ev[i];
       switch (e[0]) {
         case 'f':
           var cal = e[4], big = cal / 100, c = Math.cos(e[3]), s = Math.sin(e[3]), len = e[7]; n = len ? Math.min(6, Math.ceil(e[6] / 4)) : 1;
           for (k = 0; k < n; k++) { var ox = e[1], oy = e[2]; if (len) { var al = (k / Math.max(1, n - 1) - 0.5) * len * 0.75; ox += Math.cos(e[8]) * al; oy += Math.sin(e[8]) * al; }
-            this.puff('flash', ox + c * big * 5, oy + s * big * 5, 5, 0, 0, 0, 0.18, big * 4, big * 8, 1, 4);
+            this.puff('flash', ox + c * big * 6, oy + s * big * 6, 5, 0, 0, 0, 0.22, big * 6, big * 13, 1, 6); this.puff('fire', ox + c * big * 9, oy + s * big * 9, 5, c * 30, s * 30, 0, 0.25, big * 3, big * 7, 0.9, 4);
             if (e[5]) this.puff('smokeW', ox + c * 9, oy + s * 9, 4, c * 9 + wx * 0.6, s * 9 + wy * 0.6, 1.2, rr(12, 22), big * 4, big * 20, 0.75, 3);
             else if (cal > 100) this.puff('smokeG', ox + c * big * 6, oy + s * big * 6, 6, c * 6 + wx * 0.5, s * 6 + wy * 0.5, 1, rr(3, 5), big * 3, big * 10, 0.55, 3); budget--; }
+          if (e[9] != null && (uu = S.units[e[9]])) { dd = SH[uu.k]; this.v(uu.id).rv -= Math.sin(e[3] - e[8]) * Math.min(1.6, cal * e[6] * 0.06 / Math.sqrt(dd.disp) + 0.15); }   // she heels away from her own broadside
           break;
         case 's': q = e[3] / 100; this.cols.push({ x: e[1], y: e[2], t: 0, life: 1.6 + q * 0.5, r: q * 2.2 + 1.5, h: q * 16 + 6 }); this.rings.push({ x: e[1], y: e[2], t: 0, life: 1.6 + q * 0.4, r0: q * 2, r1: q * 10 + 4 }); budget--; break;
         case 'h': q = e[3] / 100; this.puff('flash', e[1], e[2], 8, 0, 0, 0, 0.25, q * 5 + 2, q * 10 + 4, 1, 5);
+          if (e[5] != null && (uu = S.units[e[5]])) { dd = SH[uu.k]; vv = this.v(uu.id); vv.fl = 1; vv.rv += (Math.random() < 0.5 ? -1 : 1) * Math.min(1.8, e[3] * 0.5 / Math.sqrt(dd.disp) + 0.2); this.debris(e[1], e[2], dd.H + 2, Math.min(7, 2 + (q | 0)), dd.wood ? WOODC : STEELC, 9 + q * 3, 1.2 + q * 0.5); }
           this.puff(e[4] ? 'smokeD' : 'smokeG', e[1], e[2], 9, wx * 0.6 + rr(-2, 2), wy * 0.6 + rr(-2, 2), 3, rr(4, 8), q * 4 + 2, q * 14 + 6, 0.7, 3); if (e[4]) this.puff('fire', e[1], e[2], 7, 0, 0, 2, 0.7, q * 4 + 2, q * 8 + 3, 0.95, 4); budget--; break;
-        case 'x': var L = e[3]; this.puff('flash', e[1], e[2], 20, 0, 0, 0, 0.6, L * 1.0, L * 2.6, 1, 40);
+        case 'x': var L = e[3]; this.puff('flash', e[1], e[2], 20, 0, 0, 0, 0.6, L * 1.0, L * 2.6, 1, 40); this.debris(e[1], e[2], 8, 70, WOODC.concat(STEELC), 34, L * 0.07 + 1.5);
           for (k = 0; k < 14; k++) { var an = Math.random() * TAU, sp = rr(4, 26); this.puff('fire', e[1] + Math.cos(an) * rr(0, L * 0.4), e[2] + Math.sin(an) * rr(0, L * 0.4), rr(5, 50), Math.cos(an) * sp, Math.sin(an) * sp, rr(10, 40), rr(1.5, 3.5), L * 0.25, L * 0.7, 0.95, 8);
             this.puff('smokeD', e[1] + Math.cos(an) * rr(0, L * 0.5), e[2] + Math.sin(an) * rr(0, L * 0.5), rr(10, 80), Math.cos(an) * sp * 0.4 + wx * 0.5, Math.sin(an) * sp * 0.4 + wy * 0.5, rr(8, 22), rr(20, 55), L * 0.3, L * 1.6, 0.9, 10); }
-          this.rings.push({ x: e[1], y: e[2], t: 0, life: 2.6, r0: L * 0.3, r1: L * 5 }); this.shake = 16; break;
-        case 't': var tw = Math.sqrt(e[3]) * 1.5; this.cols.push({ x: e[1], y: e[2], t: 0, life: 4.5, r: tw * 0.7, h: tw * 7 }); this.puff('flash', e[1], e[2], 3, 0, 0, 0, 0.3, tw, tw * 2, 0.9, 8); this.rings.push({ x: e[1], y: e[2], t: 0, life: 2.4, r0: tw * 0.5, r1: tw * 4 }); this.shake = Math.max(this.shake, 6); break;
+          this.rings.push({ x: e[1], y: e[2], t: 0, life: 2.6, r0: L * 0.3, r1: L * 5 }); break;
+        case 't': var tw = Math.sqrt(e[3]) * 1.5; this.cols.push({ x: e[1], y: e[2], t: 0, life: 4.5, r: tw * 0.7, h: tw * 7 }); this.puff('flash', e[1], e[2], 3, 0, 0, 0, 0.3, tw, tw * 2, 0.9, 8); this.rings.push({ x: e[1], y: e[2], t: 0, life: 2.4, r0: tw * 0.5, r1: tw * 4 }); this.debris(e[1], e[2], 4, 14, STEELC, 22, 2.2); break;
+        case 'm': uu = S.units[e[1]]; if (!uu || e[2] === 'struck' || e[2] === 'taken' || e[2] === 'grapple' || e[2] === 'lit' || e[2] === 'blew') break; dd = SH[uu.k];
+          this.debris(uu.x, uu.y, dd.H + 3, Math.max(14, Math.min(46, dd.L / 3)), dd.wood ? WOODC : STEELC, 16 + dd.L * 0.04, 1.6 + dd.L * 0.012); this.v(uu.id).rv += rr(-1.5, 1.5);
+          for (k = 0; k < 5; k++) { this.puff('fire', uu.x + rr(-0.3, 0.3) * dd.L * uu.ch, uu.y + rr(-0.3, 0.3) * dd.L * uu.shh, dd.H + 4, rr(-3, 3), rr(-3, 3), rr(6, 14), rr(1, 2.2), dd.B * 0.6, dd.B * 1.6, 0.95, 6); this.puff('smokeD', uu.x + rr(-0.3, 0.3) * dd.L * uu.ch, uu.y + rr(-0.3, 0.3) * dd.L * uu.shh, dd.H + 10, wx * 0.6, wy * 0.6, rr(5, 10), rr(14, 30), dd.B, dd.B * 4, 0.8, 5); }
+          this.cols.push({ x: uu.x, y: uu.y, t: 0, life: 2.5, r: dd.B * 0.5, h: dd.B * 2 + 14 }); this.rings.push({ x: uu.x, y: uu.y, t: 0, life: 2.4, r0: dd.L * 0.3, r1: dd.L * 1.6 }); break;
         case 'd': this.cols.push({ x: e[1], y: e[2], t: 0, life: 3, r: 14, h: 60 }); this.rings.push({ x: e[1], y: e[2], t: 0, life: 2, r0: 10, r1: 70 }); break;
         case 'c': this.cols.push({ x: e[1], y: e[2], t: 0, life: 1.6, r: 8, h: 18 }); break;
         case 'l': this.rings.push({ x: e[1], y: e[2], t: 0, life: 1.2, r0: 4, r1: 16 }); break;
@@ -398,7 +412,11 @@
     var i, p, k;
     for (i = 0, k = 0; i < this.fx.length; i++) { p = this.fx[i]; p.t += dt; if (p.t >= p.life) continue; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.z < 0) p.z = 0; this.fx[k++] = p; } this.fx.length = k;
     [this.rings, this.lines, this.cols].forEach(function (l) { for (i = 0, k = 0; i < l.length; i++) { p = l[i]; p.t += dt; if (p.t < p.life) l[k++] = p; } l.length = k; });
-    if (this.shake) { this.shake *= 0.9; if (this.shake < 0.3) this.shake = 0; }
+    var sd = Math.min(dt, 0.25), q2;
+    for (i = 0, k = 0; i < this.sh.length; i++) { p = this.sh[i]; p.t += sd; p.vz -= 9.8 * 2.2 * sd; p.x += p.vx * sd; p.y += p.vy * sd; p.z += p.vz * sd; p.a += p.w * sd;
+      if (p.z <= 0) { if (Math.random() < 0.35) this.rings.push({ x: p.x, y: p.y, t: 0, life: 0.9, r0: p.s, r1: p.s * 4 + 3 }); continue; } if (p.t < 12) this.sh[k++] = p; } this.sh.length = k;
+    var rd = Math.min(0.05, this.rdt);
+    for (q2 in this.vis) { p = this.vis[q2]; p.rv += (-16 * p.r - 2.6 * p.rv) * rd; p.r += p.rv * rd; if (p.r > 0.55) p.r = 0.55; else if (p.r < -0.55) p.r = -0.55; if (p.fl > 0) p.fl -= rd * 6; }
     if (!live || dt <= 0) return;
     var U = S.units, u, d, n = U.length, rate = Math.min(1, dt * 0.9), wx = S.wind.x * S.wind.s, wy = S.wind.y * S.wind.s;
     for (i = 0; i < n; i++) {
@@ -482,7 +500,7 @@
     if (!this.ok) return;
     o = o || {};
     var gl = this.gl, self = this, cam = this.cam, i, j, it, u, d, live = !o.placing, uM = this.pM.u, bG = this.bG, bA = this.bA, bL = this.bL, wpp, t;
-    var shx = this.shake ? rr(-1, 1) * this.shake * (this.wpp || 1) * 0.6 : 0; cam.tx += shx; this.updateCam(); cam.tx -= shx; wpp = this.wpp;
+    this.updateCam(); wpp = this.wpp;
     gl.viewport(0, 0, this.cv.width, this.cv.height); gl.clearColor(this.fog[0], this.fog[1], this.fog[2], 1); gl.clearStencil(0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
     gl.disable(gl.CULL_FACE); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND); gl.disable(gl.STENCIL_TEST);
     var fogD = cam.dist * 9 + 9000;
@@ -562,15 +580,18 @@
       if (u.state === 2) { var k2 = Math.max(0, Math.min(1, u.sinkT / (25 + d.L * 0.35))); this.M[13] = -(1 - k2) * (d.H + (d.prop === 'sail' ? 6 : 10)) * it.s; mul(this.M, this.M, rotX(this.M2, (1 - k2) * 0.75 * (u.id % 2 ? 1 : -1))); mul(this.M, this.M, rotZ(this.M2, (1 - k2) * 0.25)); }
       else if (u.flood > 0.05) { this.M[13] = -u.flood * d.H * 0.6 * it.s; mul(this.M, this.M, rotX(this.M2, u.flood * 0.22 * (u.id % 2 ? 1 : -1))); }
       else if (live && it.len > 26) { var bob = d.L < 70 ? 0.045 : d.L < 140 ? 0.022 : 0.01; mul(this.M, this.M, rotX(this.M2, Math.sin(this.simT * (d.L < 70 ? 1.3 : 0.7) + u.id * 1.7) * bob)); mul(this.M, this.M, rotZ(this.M2, Math.sin(this.simT * 0.9 + u.id) * bob * 0.5)); }
+      var vs = this.vis[u.id]; if (vs) { if (vs.r > 0.004 || vs.r < -0.004) mul(this.M, this.M, rotX(this.M2, vs.r)); gl.uniform1f(uM.uFlash, vs.fl > 0 ? vs.fl * 0.55 : 0); } else gl.uniform1f(uM.uFlash, 0);
       if (it.len < 60 || u.state === 2) { this.drawMesh(it.m.full, this.M, team, 1, 0); continue; }
       this.drawMesh(it.m.body, this.M, team, 1, 0);
       for (j = 0; j < it.m.parts.length; j++) { var pt = it.m.parts[j], ms = u.m[pt.i]; if (ms.a <= 0 && !d.mounts[pt.i].t) continue; trs(this.M2, pt.x, pt.y, pt.z, ms.ang, 1); mul(this.M2, this.M, this.M2); this.drawMesh(pt.mesh, this.M2, team, 1, 0); }
       if (it.m.rig.length) { var rel = wdir - it.h, brace = Math.max(-0.65, Math.min(0.65, Math.sin(rel) * 0.75)), up = d.prop === 'sail' ? Math.ceil(it.m.rig.length * Math.min(1, u.prop + 0.15)) : it.m.rig.length;
+        if (d.prop === 'sail' && live) { var vm = this.v(u.id); if (vm.m > up) { this.debris(it.x + u.ch * it.m.rig[up].x, it.y + u.shh * it.m.rig[up].x, d.H + d.L * 0.3, 16, WOODC, 12, 3); this.cols.push({ x: it.x - u.shh * d.B, y: it.y + u.ch * d.B, t: 0, life: 1.8, r: 4, h: 16 }); } vm.m = up; }
         for (j = 0; j < up; j++) { trs(this.M2, it.m.rig[j].x, it.m.deckY, 0, brace, 1); if (u.state === 1) this.M2[5] = 0.55; mul(this.M2, this.M, this.M2); this.drawMesh(it.m.rig[j].mesh, this.M2, team, 1, 0); } }
       if (u.air && u._deck) { pm = this.planes[d.air.strike[0][0]] || (this.planes[d.air.strike[0][0]] = this.mesh(planeMesh(d.air.strike[0][0])));
         for (j = 0; j < Math.min(u._deck, 14); j++) { trs(this.M2, -d.L * 0.42 + (j % 7) * d.L * 0.07, it.m.deckY + 1.5, ((j / 7 | 0) - 0.5) * d.B * 0.4, 0, 1); mul(this.M2, this.M, this.M2); this.drawMesh(pm, this.M2, team, 1, -1e9); } }
     }
     for (i = 0; i < S.units.length; i++) { u = S.units[i]; if (u.air) { var dk = 0, pl = u.air.planes; for (j = 0; j < pl.length; j++) { var st2 = PP[pl[j]].s; if (st2 === 1 || st2 === 7) dk++; } u._deck = dk; } }
+    gl.uniform1f(uM.uFlash, 0);
     for (i = 0; i < planes.length; i++) { it = planes[i]; p = it.p; trs(this.M, it.x, it.z, it.y, p.h, it.s); var pitch = Math.atan2(p.vz || 0, Math.max(20, p.v)); if (pitch < -0.15 || pitch > 0.15) mul(this.M, this.M, rotZ(this.M2, pitch)); this.drawMesh(it.m, this.M, TEAMF[p.team], 1, -1e9); }
     this._q = [];
     if (o.shadows && o.shadows.length) {                       // the other player's ships while placing: where, but not what
@@ -587,7 +608,7 @@
       for (i = 0; i < PR.length; i++) {
         p = PR[i]; gun = p.g === 'bomb' ? T.BOMB : G[p.g];
         var sx = p.px + (p.x - p.px) * alpha, sy = p.py + (p.y - p.py) * alpha, sz = p.pz + (p.z - p.pz) * alpha; vx = p.vx; vy = p.vy; vz = p.vz; vl = Math.hypot(vx, vy, vz) || 1;
-        tail = Math.max(vl * 0.07, wpp * 16); wsh = Math.max(gun.cal / 1000 * 3, wpp * (gun.cal >= 200 ? 3 : 2.2));
+        tail = Math.max(vl * 0.09, wpp * 22); wsh = Math.max(gun.cal / 1000 * 4, wpp * (gun.cal >= 200 ? 4 : 3));
         var ball = gun.ty === 'ball' || gun.ty === 'bshell' || gun.ty === 'bomb', col = ball ? [0.1, 0.1, 0.11] : gun.cal >= 200 ? [1, 0.9, 0.45] : [1, 0.78, 0.3];
         this.ribbon(bA, sx - vx / vl * tail, sz - vz / vl * tail, sy - vy / vl * tail, sx, sz, sy, wsh, col, 1);
         if (sz > 25) this.gdisc(bA, sx - this.light[0] / this.light[1] * sz, sy - this.light[2] / this.light[1] * sz, Math.max(wsh * 1.2, wpp * 2), [0.05, 0.12, 0.2], 0.28, 0.5, 6);
@@ -598,6 +619,8 @@
       if (k3.any) for (j = 0; j < k3.ny; j++) for (i = 0; i < k3.nx; i++) { var dv = k3.d[j * k3.nx + i]; if (dv > 0.05) this.bill(bA, (i + 0.5) * k3.c, 18 + k3.c * 0.25, (j + 0.5) * k3.c, k3.c * 0.82, [0.9, 0.91, 0.9], Math.min(0.8, dv * 0.55)); }
       for (i = 0; i < this.lines.length; i++) { t = this.lines[i]; var f2 = t.t / t.life, f3 = Math.min(1, f2 + 0.3); this.ribbon(bA, t.x + (t.x2 - t.x) * f2, t.z + (t.z2 - t.z) * f2, t.y + (t.y2 - t.y) * f2, t.x + (t.x2 - t.x) * f3, t.z + (t.z2 - t.z) * f3, t.y + (t.y2 - t.y) * f3, wpp * 1.6, [1, 0.85, 0.4], 0.9 * (1 - f2)); }
     }
+    for (i = 0; i < this.sh.length; i++) { p = this.sh[i]; var ss2 = Math.max(p.s, wpp * 2.4), ca = Math.cos(p.a) * ss2, sa = Math.sin(p.a) * ss2, cb = Math.cos(p.a * 0.7) * ss2, c3 = p.c;
+      tri(bA, p.x - ca, p.z - sa, p.y - cb * 0.6, p.x + ca, p.z + sa, p.y + cb * 0.6, p.x + sa * 0.5, p.z + cb, p.y - ca * 0.5, c3[0], c3[1], c3[2], 1); tri(bA, p.x - ca, p.z - sa, p.y - cb * 0.6, p.x + ca, p.z + sa, p.y + cb * 0.6, p.x - sa * 0.5, p.z - cb, p.y + ca * 0.5, c3[0] * 0.8, c3[1] * 0.8, c3[2] * 0.8, 1); }
     for (i = 0; i < this.fx.length; i++) { p = this.fx[i]; var kf = p.t / p.life, ps = Math.max(p.s0 + (p.s1 - p.s0) * kf, p.m * wpp), pa = p.a * (1 - kf) * (kf < 0.08 ? kf / 0.08 : 1); if (pa > 0.02) this.bill(p.add ? bL : bA, p.x, p.z + ps * 0.4, p.y, ps, PCOL[p.sp], pa > 1 ? 1 : pa); }
     gl.enable(gl.BLEND); gl.depthMask(false);
     this.flush(bA, false); this.flush(bL, true);
