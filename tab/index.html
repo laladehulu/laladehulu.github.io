@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Crossing the T: a totally accurate fleet battle sandbox, 1700–1945</title>
+<meta name="description" content="Place a fleet, pick a doctrine, watch the physics decide. Ships of the line to aircraft carriers, with real ballistics, armour penetration, torpedoes, wind and peer-to-peer play.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600&family=IM+Fell+DW+Pica:ital@0;1&display=swap">
+<link rel="stylesheet" href="css/style.css?v=3">
+</head>
+<body>
+<canvas id="sea" aria-label="The sea"></canvas>
+
+<!-- title screen -->
+<section id="menu" class="screen">
+  <div class="masthead">
+    <h1 aria-label="Crossing the T"><span aria-hidden="true">Crossing<br>the</span>
+      <svg class="tee" viewBox="0 0 70 90" aria-hidden="true"><defs><path id="hull" d="M-7.6 0Q-5.4-3.3 0-3.3L3.6-3.3 7.9 0 3.6 3.3 0 3.3Q-5.4 3.3-7.6 0Z"/></defs><g class="bar"><use href="#hull" x="9" y="9"/><use href="#hull" x="26.4" y="9"/><use href="#hull" x="43.8" y="9"/><use href="#hull" x="61.2" y="9"/></g><g class="stem"><use href="#hull" transform="translate(35 29) rotate(-90)"/><use href="#hull" transform="translate(35 46.4) rotate(-90)"/><use href="#hull" transform="translate(35 63.8) rotate(-90)"/><use href="#hull" transform="translate(35 81.2) rotate(-90)"/></g></svg></h1>
+    <p class="strap">A totally accurate fleet battle sandbox. Buy ships from 1700 to 1945, give them a doctrine, and let ballistics, armour and the wind settle it.</p>
+    <nav class="mainnav">
+      <button data-go="sandbox"><b>Sandbox</b><span>Build both fleets, any era against any other</span></button>
+      <button data-go="challenges"><b>Challenges</b><span>Ten set-piece problems, one budget each</span></button>
+      <button data-go="mp"><b>Play a friend</b><span>Peer to peer: secret fleets, same battle on both screens</span></button>
+      <button data-go="help"><b>How it works</b><span>What the simulation models</span></button>
+    </nav>
+  </div>
+</section>
+
+<!-- challenge list -->
+<section id="challenges" class="screen sheet" hidden>
+  <div class="panel wide">
+    <header><h2>Challenges</h2><button class="x" data-go="menu" aria-label="Back to the title screen">Back</button></header>
+    <ol id="chlist"></ol>
+  </div>
+</section>
+
+<!-- multiplayer lobby -->
+<section id="mp" class="screen sheet" hidden>
+  <div class="panel">
+    <header><h2>Play a friend</h2><button class="x" data-go="menu" aria-label="Back to the title screen">Back</button></header>
+    <div id="mpchoose">
+      <p>One of you hosts and sends the other a five-letter code. You each build a fleet in secret, then both screens run the identical battle.</p>
+      <div class="row2">
+        <div>
+          <h3>Host a battle</h3>
+          <label>Sea <select id="mpmap"></select></label>
+          <label>Budget <select id="mpbudget"></select></label>
+          <label>Ships allowed <select id="mpera"></select></label>
+          <label>Light <select id="mpvis"></select></label>
+          <button class="primary" id="mphost">Create a code</button>
+        </div>
+        <div>
+          <h3>Join a battle</h3>
+          <label>Code <input id="mpcode" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCDE"></label>
+          <button class="primary" id="mpjoin">Join</button>
+        </div>
+      </div>
+    </div>
+    <div id="mpwait" hidden>
+      <p class="codeline">Your code <strong id="mpshow">·····</strong></p>
+      <p><button id="mpcopy">Copy invite link</button></p>
+      <p id="mpstatus" class="status" role="status">…</p>
+      <p><button id="mpcancel">Cancel</button></p>
+    </div>
+  </div>
+</section>
+
+<!-- how it works -->
+<section id="help" class="screen sheet" hidden>
+  <div class="panel wide prose">
+    <header><h2>How it works</h2><button class="x" data-go="back" aria-label="Close">Close</button></header>
+    <div class="cols">
+      <div>
+        <h3>Gunnery</h3>
+        <p>Every shell is a body in flight: gravity, drag that rises through the sound barrier, thinner air at height. Each gun has a range table computed from its real shell weight and muzzle velocity, and the fire-control officer reads elevation off it, just as his historical counterpart did.</p>
+        <p>He also has to guess where the target will be when the shells arrive, up to 90 seconds later. The guess starts wrong, improves as he spots the fall of shot, and goes wrong again whenever either ship turns. Radar ranges better and sees through smoke and night.</p>
+        <h3>Armour</h3>
+        <p>Penetration follows the de Marre formula, with plate thickness seen at the angle the shell actually strikes. Flat fire meets the belt; long-range fire plunges onto the deck. A shell that cannot get through wrecks upperworks but will not sink the ship; an armour-piercing shell through a destroyer may not even explode.</p>
+        <h3>Damage</h3>
+        <p>Hulls flood, fires spread unless crews put them out, rudders jam, turrets are knocked out, magazines explode. Wooden ships rarely sink: they burn, or strike their colours when enough of the crew are down.</p>
+      </div>
+      <div>
+        <h3>Wind and sail</h3>
+        <p>A square-rigger cannot point within about 60° of the wind and is fastest with it on the quarter. Ships of the line wear round; frigates can tack. Powder smoke drifts downwind and blinds whoever is under it. Fire ships only work from windward.</p>
+        <h3>Torpedoes</h3>
+        <p>Straight runners, aimed with a lead angle and fired in spreads. They run three metres down, so they pass under boats. Ships that spot the wakes turn to comb the tracks; oxygen torpedoes leave almost none.</p>
+        <h3>Aircraft</h3>
+        <p>A carrier must steam into the wind to launch or land, one aircraft at a time. Dive bombers tip over at 3,600 m into a 70° dive and release at 550; torpedo bombers come in at 30 m from both bows. Fighters fly patrol or escort. Anti-aircraft fire is counted in three layers by range. Nothing flies at night.</p>
+        <h3>Doctrine</h3>
+        <p>Select placed ships to give them a stance: line of battle, close action, stand off, torpedo attack, screen, ram, board. Drag to lay down a squadron; ships placed in one stroke keep station on their leader.</p>
+        <h3>Controls</h3>
+        <p>Drag to pan, wheel to zoom, click a ship to inspect it. While placing: click or drag to place, right-click to remove, <kbd>R</kbd> rotates, <kbd>Del</kbd> removes, <kbd>Esc</kbd> puts the ship down. In battle: <kbd>Space</kbd> pauses, <kbd>1</kbd>–<kbd>4</kbd> set speed.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- fleet placement -->
+<header id="topbar" class="bar" hidden>
+  <button id="tbback">Menu</button>
+  <div class="title"><strong id="tbtitle">Sandbox</strong><span id="tbsub"></span></div>
+  <div id="tbsettings" class="settings">
+    <label>Sea <select id="smap"></select></label>
+    <label>Budget <select id="sbudget"></select></label>
+    <label>Light <select id="svis"></select></label>
+    <label>Wind from <select id="swind"></select></label>
+  </div>
+  <div class="spacer"></div>
+  <div id="tbsides" class="seg" role="group" aria-label="Fleet being edited">
+    <button data-team="0" class="blue">Blue</button><button data-team="1" class="red">Red</button>
+  </div>
+  <div class="budget" id="tbbudget"><span class="num" id="tbleft">0</span><span class="of" id="tbof">of 0 left</span><div class="meter"><i id="tbmeter"></i></div></div>
+  <span id="tbfoe" class="foe" hidden></span>
+  <button id="tbstart" class="primary">Start battle</button>
+</header>
+
+<aside id="yard" class="dock" hidden>
+  <div class="yardhead">
+    <select id="doctrine" aria-label="Load a doctrine"></select>
+    <button id="clear">Clear</button>
+  </div>
+  <div id="roster"></div>
+  <div id="blurb" class="blurb"></div>
+</aside>
+
+<aside id="orders" class="dock right" hidden></aside>
+
+<!-- battle -->
+<div id="hud" hidden>
+  <div class="tally">
+    <div class="side blue"><span id="hname0">Blue</span><div class="bar2"><i id="hbar0"></i></div><em id="hcount0"></em></div>
+    <div class="clock" id="hclock">0:00</div>
+    <div class="side red"><span id="hname1">Red</span><div class="bar2"><i id="hbar1"></i></div><em id="hcount1"></em></div>
+  </div>
+  <button id="hquit" class="corner">Leave battle</button>
+  <ol id="log" aria-live="polite"></ol>
+  <div class="transport">
+    <div class="seg" id="speeds" role="group" aria-label="Simulation speed">
+      <button data-s="0" aria-label="Pause">❚❚</button><button data-s="1">1×</button><button data-s="4">4×</button><button data-s="16">16×</button><button data-s="64">64×</button>
+    </div>
+    <button id="autocam" class="toggle on">Follow the action</button>
+    <button id="bars" class="toggle on">Damage bars</button>
+    <span id="linkstate" class="link" hidden></span>
+  </div>
+  <aside id="card" class="dock right" hidden></aside>
+</div>
+
+<section id="result" class="screen sheet" hidden>
+  <div class="panel">
+    <h2 id="rhead">Blue wins</h2>
+    <p id="rwhy"></p>
+    <table id="rtable"></table>
+    <div class="actions"><button id="ragain" class="primary">Edit fleets</button><button id="rrerun">Fight it again</button><button id="rnext" hidden>Next challenge</button><button id="rmenu">Menu</button></div>
+  </div>
+</section>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="js/dmath.js?v=3"></script>
+<script src="js/data.js?v=3"></script>
+<script src="js/sim.js?v=3"></script>
+<script src="js/ai.js?v=3"></script>
+<script src="js/air.js?v=3"></script>
+<script src="js/render.js?v=3"></script>
+<script src="js/net.js?v=3"></script>
+<script src="js/ui.js?v=3"></script>
+</body>
+</html>
