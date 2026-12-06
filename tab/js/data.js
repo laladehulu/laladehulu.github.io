@@ -60,10 +60,10 @@
   /* ---- aircraft: speeds m/s, climb m/s, g = usable load factor, hp airframe, fp guns (damage/s) */
   T.PLANES = {
     f_bi:  { n: 'biplane fighter', role: 'f', vmax: 110, vc: 85, climb: 11, g: 5.5, hp: 6, fp: 2.2, ammo: 14, slow: 1 },
-    tb_bi: { n: 'biplane torpedo bomber', role: 'tb', vmax: 62, vc: 50, climb: 4, g: 3.5, hp: 9, fp: 0, rear: 0.25, drop: 55, torp: 'tair', slow: 1 },
+    tb_bi: { n: 'biplane torpedo bomber', role: 'tb', vmax: 68, vc: 55, climb: 5, g: 3.5, hp: 14, fp: 0, rear: 0.25, drop: 55, torp: 'tair', slow: 1 },
     f_mo:  { n: 'monoplane fighter', role: 'f', vmax: 148, vc: 105, climb: 13.5, g: 6.5, hp: 9, fp: 4.5, ammo: 16 },
-    db_mo: { n: 'dive bomber', role: 'db', vmax: 113, vc: 82, climb: 8, g: 4.5, hp: 12, fp: 0, rear: 0.5, vdive: 125 },
-    tb_mo: { n: 'torpedo bomber', role: 'tb', vmax: 120, vc: 78, climb: 6.5, g: 3.5, hp: 13, fp: 0, rear: 0.5, drop: 78, torp: 'tair' }
+    db_mo: { n: 'dive bomber', role: 'db', vmax: 118, vc: 86, climb: 10, g: 4.5, hp: 16, fp: 0, rear: 0.5, vdive: 125 },
+    tb_mo: { n: 'torpedo bomber', role: 'tb', vmax: 122, vc: 82, climb: 8, g: 3.5, hp: 17, fp: 0, rear: 0.5, drop: 78, torp: 'tair' }
   };
   /* 1000 lb semi-armour-piercing bomb */
   T.BOMB = { n: '1000 lb SAP bomb', cal: 450, m: 454, cd: 0.25, ty: 'bomb', q: 1.5, h0: 0 };
@@ -277,13 +277,13 @@
   ship('cvl', { n: 'Light carrier', sub1: 'biplanes, 1938', era: 4, yr: 1938, cat: 'cv', cost: 2000, L: 183, B: 21.4, H: 11, T: 6.6, disp: 13500, v: 25, prop: 'oil',
     R: 480, acc: 85, rud: 8, belt: 76, deck: 25, crew: 700, sub: 1.1, tds: 0.15, eng: 0, fc: 4, aa: [0.15, 0.2, 0.2],
     st: ['carrier', 'hold'], dst: 'carrier', mounts: sides(function (s) { return bat('b4', 3, s, 's', 75); }),
-    air: { f: ['f_bi', 6], strike: [['tb_bi', 12]], li: 22, rearm: 480 }, sh: { t: 'cv', hull: '#646c72', deck: '#7d7461' },
+    air: { f: ['f_bi', 6], strike: [['tb_bi', 12]], li: 5, rearm: 110 }, sh: { t: 'cv', hull: '#646c72', deck: '#7d7461' },
     d: 'A dozen fabric-covered torpedo bombers that fly at 90 knots. They crippled a battleship or two anyway.' });
   ship('cv', { n: 'Fleet carrier', sub1: '1942', era: 4, yr: 1942, cat: 'cv', cost: 4600, L: 247, B: 33.4, H: 16, T: 8.6, disp: 25500, v: 32.5, prop: 'oil',
     R: 560, acc: 95, rud: 8, belt: 100, deck: 38, crew: 2200, sub: 1, tds: 0.3, eng: 0, fc: 5, radar: 1, aa: [0.35, 0.8, 0.6],
     st: ['carrier', 'hold'], dst: 'carrier', mounts: sides(function (s) { return bat('g5', 4, s, 's', 80); }),
-    air: { f: ['f_mo', 12], strike: [['db_mo', 18], ['tb_mo', 12]], li: 17, rearm: 420 }, sh: { t: 'cv', hull: '#6b7379', deck: '#7a735f' },
-    d: 'Forty-two aircraft. Sinks ships it never sees, and burns like a tanker if caught with a full deck.' });
+    air: { f: ['f_mo', 12], strike: [['db_mo', 18], ['tb_mo', 12]], li: 4, rearm: 100 }, sh: { t: 'cv', hull: '#6b7379', deck: '#7a735f' },
+    d: 'Forty-two aircraft, a new wave every couple of minutes. Sinks ships it never sees; helpless if destroyers get alongside.' });
   ship('sub2', { n: 'Fleet submarine', sub1: '1942', era: 4, yr: 1942, cat: 'sub', cost: 500, L: 95, B: 8.3, H: 1.5, T: 5.2, disp: 1550, v: 20, prop: 'diesel',
     R: 200, acc: 34, rud: 3.5, belt: 0, deck: 0, crew: 60, sub: 1.2, eng: 2500, fc: 4, st: ['ambush', 'charge', 'hold'], dst: 'ambush',
     subm: { vs: 12, per: 600, ga: 70 }, mounts: [gun('g88', -0.12, 180, 150, 's')],

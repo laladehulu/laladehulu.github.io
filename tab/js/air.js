@@ -87,17 +87,7 @@
     }
     var needWind = deckOk && (a.q.length > 0 || nWait > 0), off = wrap(u.h - S.wind.up), aligned;
     aligned = (off < 0 ? -off : off) < 0.3 && u.v > d.vms * 0.42;
-    if (needWind) {
-      /* Flying off a deck load takes a long straight run to windward. If the edge of the sea is too
-       * close in that direction, run downwind first to make room, as carriers really did. */
-      var ux = -S.wind.x, uy = -S.wind.y, mg = Math.min(S.map.w, S.map.h) * 0.05 + d.R, room = 1e9, r1;
-      if (ux > 0.05) { r1 = (S.map.w - mg - u.x) / ux; if (r1 < room) room = r1; } else if (ux < -0.05) { r1 = (u.x - mg) / -ux; if (r1 < room) room = r1; }
-      if (uy > 0.05) { r1 = (S.map.h - mg - u.y) / uy; if (r1 < room) room = r1; } else if (uy < -0.05) { r1 = (u.y - mg) / -uy; if (r1 < room) room = r1; }
-      var need = Math.min((a.q.length * d.air.li * 0.85 + nWait * 20 + 90) * d.vms * 0.6, Math.min(S.map.w, S.map.h) * 0.45);
-      if (a.run && room < 250) a.run = 0; else if (!a.run && room >= need) a.run = 1;
-      if (a.run) { u.dh = S.wind.up; u.thr = aligned ? 0.62 : 0.8; }
-      else { u.dh = wrap(S.wind.up + PI); u.thr = 1; }
-    }
+    if (needWind) { u.dh = S.wind.up; u.thr = 0.8; }      // turn into the wind to fly; aircraft still get away (slower) before she is round
     else if (u.st === 'hold') { u.thr = 0; u.dh = u.h; }
     else {
       var dx, dy, dist = 1e9;
@@ -106,26 +96,26 @@
       if (nav && dist < safe) { u.dh = wrap(atan2(dy, dx) + PI); u.thr = 1; } else { u.dh = S.wind.up; u.thr = 0.45; }
     }
     if (a.q.length > 0 && deckOk) {
-      if (aligned) {
-        a.lcd -= 1;
+      if (true) {
+        a.lcd -= aligned ? 1 : 0.5;
         if (a.lcd <= 0) {
           p = P[a.q.shift()];
           var pd = PL[p.k];
           p.x = u.x + u.ch * d.L * 0.42; p.y = u.y + u.shh * d.L * 0.42; p.z = d.H + 2; p.h = u.h; p.v = 32 + u.v; p.vz = 2; p.px = p.x; p.py = p.y; p.pz = p.z; p.ph = p.h;
           p.t = 0; p.fuel = 7200; p.lz = u.id;
           p.s = pd.role === 'f' ? (p.home === ESCORT ? ESCORT : CAP) : FORM;
-          a.lcd = pd.role === 'f' ? d.air.li * 0.6 : d.air.li;
+          a.lcd += pd.role === 'f' ? d.air.li * 0.6 : d.air.li;
         }
       }
-    } else if (nWait > 0 && aligned && deckOk) {
-      a.rcd -= 1;
+    } else if (nWait > 0 && deckOk) {
+      a.rcd -= aligned ? 1 : 0.5;
       if (a.rcd <= 0) {
         var best = null, bd = 2200 * 2200, d2;
         for (i = 0; i < P.length; i++) { p = P[i]; if (p.s !== PATTERN || p.lz !== u.id) continue; d2 = (p.x - u.x) * (p.x - u.x) + (p.y - u.y) * (p.y - u.y); if (d2 < bd) { bd = d2; best = p; } }
         if (best) {
           best.s = REARM; best.t = d.air.rearm; best.cv = u.id; best.z = 0; best.v = 0;
           if (a.planes.indexOf(best.id) < 0) a.planes.push(best.id);
-          a.rcd = 20;
+          a.rcd += 4;
         }
       }
     }
@@ -216,7 +206,7 @@
         cv = U[p.cv];
         orbit(S, p, pd, cv.x, cv.y, 1500 + (p.slot % 4) * 150, 700, pd.vc);
         var sk = S.strikes[p.sk];
-        if (sk && sk.go) { p.s = INGRESS; p.t = 0; }
+        if (sk && sk.go && p.t > 6) { p.s = INGRESS; p.t = 0; }
         break;
       case INGRESS:
         t = p.tgt >= 0 ? U[p.tgt] : null;
@@ -224,10 +214,10 @@
         dx = t.x - p.x; dy = t.y - p.y; dist = sqrt(dx * dx + dy * dy); tvx = t.ch * t.v; tvy = t.shh * t.v;
         if (pd.role === 'db') {
           var tg = dist / (p.v + 1), ax = t.x + tvx * tg + ((p.slot % 5) - 2) * (dist > 6000 ? 150 : 0) * -sin(p.h), ay = t.y + tvy * tg + ((p.slot % 5) - 2) * (dist > 6000 ? 150 : 0) * cos(p.h);
-          fly(S, p, pd, atan2(ay - p.y, ax - p.x), 3600, pd.vc);
+          fly(S, p, pd, atan2(ay - p.y, ax - p.x), 3600, pd.vmax * 0.92);
           if (dist < p.z * 0.4 + 150 + (p.slot % 6) * 25) { p.s = ATTACK; p.t = 0; p.vh = p.v; p.ex = gauss(S); p.ey = gauss(S); t.airT = S.tick + 300; }
         } else {
-          if (dist > 8000) fly(S, p, pd, atan2(dy, dx) + ((p.slot % 5) - 2) * 0.03, 800, pd.vc);
+          if (dist > 8000) fly(S, p, pd, atan2(dy, dx) + ((p.slot % 5) - 2) * 0.03, 800, pd.vmax * 0.92);
           else {
             var tgo = dist / (p.v + 1), fx = t.x + tvx * tgo, fy = t.y + tvy * tgo;
             var ang = t.v > 1 ? t.h + p.side * 1.0 : atan2(p.y - t.y, p.x - t.x);
@@ -244,7 +234,7 @@
         if (pd.role === 'db') {
           // 70° dive, steering to keep the ship under the nose; release at 550 m
           /* the pilot's aim wanders by ~16 m, and far more against a ship with her helm hard over */
-          var perr = 15 + 1300 * (t.w < 0 ? -t.w : t.w);
+          var perr = 9 + 500 * (t.w < 0 ? -t.w : t.w);
           var vz = p.vz, trel = (p.z - 550) / (vz < -20 ? -vz : 100), tfall = 4.2, tt = trel + tfall, aimx = t.x + tvx * tt + p.ex * perr, aimy = t.y + tvy * tt + p.ey * perr;
           dx = aimx - p.x; dy = aimy - p.y; dist = sqrt(dx * dx + dy * dy);
           var e = wrap(atan2(dy, dx) - p.h); p.h = wrap(p.h + clamp(e * 2.5, -0.6, 0.6) * DT);
@@ -277,7 +267,7 @@
         cv = homeFor(S, p);
         if (!cv) { orbit(S, p, pd, p.x + 800, p.y, 900, 400, pd.vc * 0.8); if (p.fuel > 900) p.fuel = 900; break; }
         p.lz = cv.id; dx = cv.x - p.x; dy = cv.y - p.y; dist = sqrt(dx * dx + dy * dy);
-        fly(S, p, pd, atan2(dy, dx), 700, pd.vc);
+        fly(S, p, pd, atan2(dy, dx), 700, pd.vmax * 0.9);
         if (dist < 2200) { p.s = PATTERN; p.t = 0; }
         break;
       case PATTERN:
@@ -338,7 +328,7 @@
         if (sl * w < dm) { dm = sl * w; bm = p; }
         if (sl * w < dl) { dl = sl * w; bl = p; }
       }
-      k = u.aaK * (0.5 + 0.5 * u.crew) * 0.5 * 0.2;
+      k = u.aaK * (0.5 + 0.5 * u.crew) * 0.5 * 0.12;
       if (bh && d.aa[0] > 0) aaHit(S, u, bh, d.aa[0] * k * (bh.s === ATTACK && PL[bh.k].role === 'db' ? 0.35 : 1) * (PL[bh.k].slow ? 0.75 : 1) * (S.night && !d.radar ? 0.3 : 1), 1);
       if (bm && d.aa[1] > 0) aaHit(S, u, bm, d.aa[1] * k * (bm.z < 200 ? 1.2 : 1) * (bm.s === ATTACK && PL[bm.k].role === 'db' ? 0.75 : 1), 0);
       if (bl && d.aa[2] > 0) aaHit(S, u, bl, d.aa[2] * k, 0);
@@ -364,7 +354,7 @@
           if (p.s === QUEUED) waiting++; else if (p.s === FORM || p.s === INGRESS || p.s === ATTACK) { up++; if (lead < 0 && p.s !== FORM) lead = p.id; }
         }
         sk.lead = lead;
-        if (!sk.go && up > 0 && (waiting === 0 || S.tick - sk.t0 > 9000)) sk.go = 1;
+        if (!sk.go && up > 0 && (waiting === 0 || S.tick - sk.t0 > 900)) sk.go = 1;      // the first wave leaves after 90 s; later aircraft follow on
         if (sk.go && up === 0 && waiting === 0) sk.done = 1;
         if (!sk.go && up === 0 && waiting === 0 && S.tick - sk.t0 > 600) sk.done = 1;
       }
