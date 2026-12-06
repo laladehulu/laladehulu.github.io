@@ -159,14 +159,14 @@
     sh: { t: 'boat', hull: '#3b3f44' }, d: 'A steam launch with a bomb on a pole. Everyone aboard knows the odds.' });
 
   // Pre-dreadnought
-  ship('tb', { n: 'Torpedo boat', sub1: 'Jeune École, 1890', era: 2, yr: 1890, cat: 'tb', cost: 42, L: 39, B: 4.1, H: 1.4, T: 1.3, disp: 88, v: 23, prop: 'coal',
+  ship('tb', { n: 'Torpedo boat', sub1: 'Jeune École, 1890', era: 2, yr: 1890, cat: 'tb', cost: 55, L: 39, B: 4.1, H: 1.4, T: 1.3, disp: 88, v: 23, prop: 'coal',
     R: 95, acc: 16, rud: 2, belt: 0, deck: 0, crew: 21, sub: 1.5, eng: 500, st: ['torp', 'charge', 'screen', 'hold'], dst: 'torp',
-    mounts: [gun('h47', 0.3, 0, 140, 's'), gun('h47', -0.3, 180, 140, 's')],
+    mounts: [gun('h47', 0.3, 0, 150, 's')],
     tt: { t: 'w14', n: 2, salvos: 2, rl: 150, mode: 'bow', ga: 12 }, sh: { t: 'boat', hull: '#4a4f55', f: [0.05] },
     d: 'Admiral Aube\'s answer to the battleship: forty of these cost less than one, and each carries four torpedoes.' });
-  ship('tbd', { n: 'Torpedo-boat destroyer', sub1: '1900', era: 2, yr: 1900, cat: 'dd', cost: 115, L: 64, B: 6.2, H: 1.9, T: 2.1, disp: 370, v: 29, prop: 'coal',
+  ship('tbd', { n: 'Torpedo-boat destroyer', sub1: '1900', era: 2, yr: 1900, cat: 'dd', cost: 105, L: 64, B: 6.2, H: 1.9, T: 1.9, disp: 370, v: 29, prop: 'coal',
     R: 150, acc: 22, rud: 2.5, belt: 0, deck: 0, crew: 60, sub: 1.4, eng: 1800, st: ['screen', 'torp', 'charge', 'kite', 'hold'], dst: 'screen',
-    mounts: [gun('q12', 0.32, 0, 140, 'm'), gun('h47', 0.1, 90, 80, 's'), gun('h47', 0.1, -90, 80, 's'), gun('h47', -0.3, 180, 140, 's')],
+    mounts: [gun('q12', 0.32, 0, 145, 'm'), gun('q12', -0.34, 180, 145, 'm'), gun('h47', 0.12, 90, 85, 's'), gun('h47', 0.12, -90, 85, 's'), gun('h47', -0.1, 90, 85, 's'), gun('h47', -0.1, -90, 85, 's')],
     tt: { t: 'w18', n: 2, salvos: 2, rl: 240, mode: 'side', ga: 60 }, sh: { t: 'steel', f: [0.12, 0, -0.12], hull: '#555a60', deck: '#6d7278', small: 1 },
     d: 'Built to catch torpedo boats and kill them with quick-firers before they reach the line.' });
   ship('pcruiser', { n: 'Protected cruiser', sub1: '1895', era: 2, yr: 1895, cat: 'cl', cost: 380, L: 110, B: 15, H: 4.5, T: 6, disp: 4400, v: 20, prop: 'coal',
@@ -225,7 +225,7 @@
     d: 'Invisible until the tracks appear. Slow under water, helpless once a destroyer is overhead.' });
 
   // Second World War
-  ship('mtb', { n: 'Motor torpedo boat', sub1: '1941', era: 4, yr: 1941, cat: 'tb', cost: 75, L: 24, B: 6.3, H: 1.3, T: 1.5, disp: 50, v: 40, prop: 'oil',
+  ship('mtb', { n: 'Motor torpedo boat', sub1: '1941', era: 4, yr: 1941, cat: 'tb', cost: 95, L: 24, B: 6.3, H: 1.3, T: 1.5, disp: 50, v: 40, prop: 'oil',
     R: 70, acc: 7, rud: 1, belt: 0, deck: 0, crew: 14, sub: 1.5, eng: 1200, fc: 3, aa: [0, 0.03, 0.08],
     st: ['torp', 'charge', 'screen', 'hold'], dst: 'torp', mounts: [gun('g40', -0.25, 180, 160, 's')],
     tt: { t: 'tmtb', n: 4, salvos: 1, rl: 0, mode: 'bow', ga: 15 }, sh: { t: 'boat', hull: '#6c7379' },
@@ -233,7 +233,7 @@
   ship('dd2', { n: 'Destroyer', sub1: '1942', era: 4, yr: 1942, cat: 'dd', cost: 430, L: 114.8, B: 12, H: 3.6, T: 4.2, disp: 2500, v: 36, prop: 'oil',
     R: 290, acc: 32, rud: 3.5, belt: 12, deck: 12, crew: 320, sub: 1.1, eng: 7000, fc: 5, radar: 1, smoke: 1, sonar: 2500, dc: 1, aa: [0.2, 0.3, 0.25],
     st: ['screen', 'torp', 'kite', 'charge', 'hold'], dst: 'screen',
-    mounts: [gun('g5', 0.36, 0, 150), gun('g5', 0.28, 0, 145), gun('g5', -0.18, 180, 130), gun('g5', -0.3, 180, 145), gun('g5', -0.38, 180, 150)],
+    mounts: [gun('g5', 0.36, 0, 150), gun('g5', 0.28, 0, 145), gun('g5', -0.18, 180, 130), gun('g5', -0.3, 180, 145), gun('g5', -0.38, 180, 150)].concat(sides(function (s) { return bat('g40', 2, s, 's', 80); })),
     tt: { t: 't21b', n: 5, salvos: 2, rl: 0, mode: 'side', ga: 65 }, sh: { t: 'steel', f: [0.08, -0.04], hull: '#6b7379', deck: '#5d656b', small: 1 },
     d: 'Five radar-laid 5-inch guns, ten tubes, sonar and depth charges. Does every job in the fleet.' });
   ship('ddj', { n: 'Fleet destroyer', sub1: 'oxygen torpedoes', era: 4, yr: 1939, cat: 'dd', cost: 480, L: 118.5, B: 10.8, H: 3.4, T: 3.8, disp: 2500, v: 35, prop: 'oil',
@@ -246,13 +246,13 @@
     R: 460, acc: 65, rud: 6, belt: 127, deck: 50, tur: 165, crew: 1250, sub: 1, tds: 0.1, eng: 12000, fc: 5, radar: 1, aa: [0.5, 0.9, 0.6],
     st: ['line', 'screen', 'kite', 'charge', 'hold'], dst: 'line',
     mounts: [tur('g6', 3, 0.34, 0, 150, 'm', 8), tur('g6', 3, 0.25, 0, 145, 'm', 8), tur('g6', 3, -0.25, 180, 145, 'm', 8), tur('g6', 3, -0.34, 180, 150, 'm', 8)]
-      .concat(sides(function (s) { return bat('g5', 6, s, 's', 80); })),
+      .concat(sides(function (s) { return bat('g5', 6, s, 's', 80); }, function (s) { return bat('g40', 4, s, 's', 80); })),
     sh: { t: 'steel', f: [0.07, -0.05], hull: '#6b7379', deck: '#5d656b', sup: [-0.14, 0.2] },
     d: 'Twelve 6-inch guns that fire every seven seconds. Buries destroyers in shell splashes.' });
   ship('ca2', { n: 'Heavy cruiser', sub1: '1943', era: 4, yr: 1943, cat: 'cl', cost: 1350, L: 205, B: 21.6, H: 6, T: 8.2, disp: 17000, v: 33, prop: 'oil',
     R: 500, acc: 70, rud: 6.5, belt: 152, deck: 65, tur: 203, crew: 1150, sub: 1, tds: 0.15, eng: 15000, fc: 5, radar: 1, aa: [0.45, 0.9, 0.6],
     st: ['line', 'kite', 'screen', 'charge', 'hold'], dst: 'line',
-    mounts: [tur('g8', 3, 0.33, 0, 150, 'm', 5), tur('g8', 3, 0.24, 0, 145, 'm', 5), tur('g8', 3, -0.31, 180, 150, 'm', 5)].concat(sides(function (s) { return bat('g5', 6, s, 's', 80); })),
+    mounts: [tur('g8', 3, 0.33, 0, 150, 'm', 5), tur('g8', 3, 0.24, 0, 145, 'm', 5), tur('g8', 3, -0.31, 180, 150, 'm', 5)].concat(sides(function (s) { return bat('g5', 6, s, 's', 80); }, function (s) { return bat('g40', 4, s, 's', 80); })),
     sh: { t: 'steel', f: [0.05, -0.06], hull: '#6b7379', deck: '#5d656b', sup: [-0.15, 0.2] },
     d: 'Nine 8-inch guns and a 6-inch belt. Strong enough to hurt a battleship\'s upperworks, fast enough to leave.' });
   ship('tcruiser', { n: 'Torpedo cruiser', sub1: '40 tubes', era: 4, yr: 1941, cat: 'cl', cost: 1150, L: 162, B: 17.5, H: 4.5, T: 5.6, disp: 5900, v: 31.5, prop: 'oil',
@@ -264,7 +264,7 @@
   ship('bb2', { n: 'Fast battleship', sub1: '1943', era: 4, yr: 1943, cat: 'cap', cost: 4200, L: 250, B: 33, H: 8, T: 10.7, disp: 52000, v: 30, prop: 'oil',
     R: 620, acc: 120, rud: 9, belt: 375, deck: 160, tur: 480, crew: 2500, sub: 0.9, tds: 0.45, mag: 0.5, eng: 20000, fc: 5, radar: 1, aa: [0.8, 1.6, 1],
     st: ['line', 'kite', 'charge', 'hold'], dst: 'kite',
-    mounts: [tur('g16', 3, 0.3, 0, 150), tur('g16', 3, 0.19, 0, 145), tur('g16', 3, -0.27, 180, 150)].concat(sides(function (s) { return bat('g5', 10, s, 's', 80); })),
+    mounts: [tur('g16', 3, 0.3, 0, 150), tur('g16', 3, 0.19, 0, 145), tur('g16', 3, -0.27, 180, 150)].concat(sides(function (s) { return bat('g5', 10, s, 's', 80); }, function (s) { return bat('g40', 8, s, 's', 80); })),
     sh: { t: 'steel', f: [0.04, -0.07], hull: '#6b7379', deck: '#8a7f66', sup: [-0.16, 0.14] },
     d: 'Nine 16-inch guns directed by radar. Lands 1.2-ton shells from over the horizon, in smoke, at night.' });
   ship('bbsuper', { n: 'Super battleship', sub1: '46 cm guns', era: 4, yr: 1941, cat: 'cap', cost: 5600, L: 263, B: 38.9, H: 8.7, T: 10.8, disp: 68000, v: 27, prop: 'oil',
@@ -339,10 +339,10 @@
 
   /* ---- challenges ---------------------------------------------------------------------------- */
   T.SCENARIOS = [
-    { id: 'jeune', n: 'The young school', map: 'coast', vis: 'day', wind: [200, 12], budget: 1700, eras: [2],
-      d: 'France, 1886. Admiral Aube says battleships are finished: a torpedo boat costs a thirtieth as much. Three pre-dreadnoughts and their destroyers are steaming at you. Prove him right.',
-      hint: 'Torpedo boats die to quick-firers on the way in. Come from two sides, or bring something for the destroyers to shoot at first.',
-      foe: [{ k: 'predread', n: 3, f: 'col', st: 'line', row: 1 }, { k: 'tbd', n: 4, f: 'abr', st: 'screen', row: 0 }] },
+    { id: 'jeune', n: 'The young school', map: 'coast', vis: 'day', wind: [200, 12], budget: 2000, eras: [2],
+      d: 'France, 1886. Admiral Aube says battleships are finished: a torpedo boat costs a thirtieth as much. Two pre-dreadnoughts and their destroyers are steaming at you. Prove him right.',
+      hint: 'A swarm that arrives together can swamp the quick-firers; boats that trickle in get shot to pieces. Expect to lose half of them.',
+      foe: [{ k: 'predread', n: 2, f: 'col', st: 'line', row: 1 }, { k: 'tbd', n: 2, f: 'abr', st: 'screen', row: 0 }] },
     { id: 'gage', n: 'The weather gage', map: 'sail', vis: 'day', wind: [0, 16], budget: 900, eras: [0],
       d: 'The wind blows from their side to yours. Their line can come down on you whenever it likes, and their smoke will roll over your gun ports.',
       hint: 'Square-riggers cannot sail closer than about 60° to the wind. Frigates tack; ships of the line have to wear round.',

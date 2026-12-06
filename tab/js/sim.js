@@ -285,7 +285,8 @@
       fc.evx = tvx * (1 + gauss(S) * 0.25); fc.evy = tvy * (1 + gauss(S) * 0.25); fc.pend = -1;
     }
     fc.ok = canSee(S, u, t) ? 1 : 0; fc.op = lastOp;
-    var a = 0.5 / q.tau;
+    var tau = q.tau; if (slot === 1 || dist < 3500) { var tq = 3 + dist / 800; if (tq < tau) tau = tq; }      // close in, the layers track a jinking boat by eye
+    var a = 0.5 / tau; if (a > 1) a = 1;
     fc.evx += (tvx - fc.evx) * a; fc.evy += (tvy - fc.evy) * a;
     if (fc.pend >= 0 && S.tick >= fc.pend) {          // fall of shot observed: walk the salvoes on
       fc.re = fc.re * 0.45 + gauss(S) * q.fl * dist; fc.be = fc.be * 0.45 + gauss(S) * q.fl * 0.15 * dist; fc.pend = -1;
@@ -321,6 +322,7 @@
     if (s.zm < 40 && !lineOfFireClear(S, u, mx, my, fc.ax, fc.ay)) { ms.cd = 2 + rnd(S) * 3; return; }
     var el = s.el, tof = s.tof, disp = g.sg * 0.001 * (1 + 2 * u.flood) * (u.fcOk ? 1 : 1.7) * (1.5 - 0.5 * u.crew) * (1 + 1.5 * fc.op);
     var wr = u.w < 0 ? -u.w : u.w; disp *= 1 + wr * 25;
+    if (g.cal < 160 && fc.id >= 0 && SH[S.units[fc.id].k].cat === 'tb') disp *= d.cat === 'dd' ? 0.55 : 0.7;      // quick-firers are the anti-torpedo-boat battery; destroyers exist for it
     n = md.bat ? ms.a : (ms.a < md.n ? ms.a : md.n);
     var side = md.c > 0 ? 1 : md.c < 0 ? -1 : 0;
     for (j = 0; j < n; j++) {
@@ -418,6 +420,7 @@
   }
   function hitShip(S, p, g, u, d, face, lx, hz, cosObl, v, team) {
     var st = S.stats[team], he = g.ty === 'he' || g.ty === 'bshell', arm, pen, dmg = g.dmg, r, i;
+    if (g.cal < 130) { r = g.cal / (M.pow(d.disp, 0.3333) * 6); if (r < 1) dmg *= r < 0.12 ? 0.12 : r; }      // pop-guns do little to a big hull
     if (g.ty === 'bomb') st.bhits++; else st.hits++;
     u.hitT = S.tick; S.lastDmg = S.tick;
     if (face === 3) {                                    // masts and upperworks

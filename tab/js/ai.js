@@ -68,7 +68,7 @@
       tca = -(dx * rvx + dy * rvy) / vv; if (tca < 0 || tca > 100) continue;
       mx = dx + rvx * tca; my = dy + rvy * tca; md = d.L * 0.7 + 40;
       if (mx * mx + my * my > md * md) continue;
-      if (rnd(S) > 0.55) continue;                          // lookouts are not perfect
+      if (rnd(S) > (d.cat === 'dd' || d.cat === 'tb' ? 0.92 : 0.55)) continue;      // lookouts are not perfect; destroyers keep a sharper watch
       var a = wrap(t.h - u.h), b = wrap(t.h + PI - u.h);
       u.evH = (a < 0 ? -a : a) < (b < 0 ? -b : b) ? t.h : wrap(t.h + PI);
       u.evT = S.tick + 120 + Math.floor(rnd(S) * 80); u.dh = u.evH; u.thr = 1;
